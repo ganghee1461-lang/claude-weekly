@@ -201,14 +201,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('.copy');if(!b)re
  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,()=>fallback(t));else fallback(t)},true);
 const boxes=[...document.querySelectorAll('.chk input')],pg=document.getElementById('prog');
 function prog(){if(pg)pg.textContent=boxes.length+'개 중 '+boxes.filter(b=>b.checked).length+'개 확인했어요.'}
-boxes.forEach(b=>b.addEventListener('change',prog));prog();/* 개편 1212: 진행 막대, 지금 보는 주제, 등장, 목차로 */
+boxes.forEach(b=>b.addEventListener('change',prog));prog();/* 개편 1212: 진행 막대, 등장, 목차로 (지금 보는 주제 이름 표시는 12-12 사용자 요청으로 뺌) */
 const pbar=document.createElement('div');pbar.className='pbar';document.body.appendChild(pbar);
-const now=document.createElement('div');now.className='now';document.body.appendChild(now);
 const up=document.createElement('a');up.className='up';up.href='#top';up.setAttribute('aria-label','목차로');up.innerHTML='<i></i>';document.body.appendChild(up);
 const topics=[...document.querySelectorAll('.topic')];
 function onScroll(){const h=document.documentElement;const p=h.scrollTop/(h.scrollHeight-h.clientHeight);pbar.style.width=(p*100)+'%';
   let t=null;topics.forEach(x=>{if(x.getBoundingClientRect().top<80)t=x});
-  if(t){now.textContent=t.querySelector('.no').textContent+'  '+t.querySelector('h2').textContent;now.classList.add('on')}else now.classList.remove('on');
   up.classList.toggle('on',h.scrollTop>600)}
 addEventListener('scroll',onScroll,{passive:true});onScroll();
 document.querySelectorAll('.topic .pad>*, .topic>.qs, .topic>.mine, .flow details, .acc .it, .fact, .list>div').forEach(e=>e.classList.add('rv'));
