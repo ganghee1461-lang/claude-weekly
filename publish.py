@@ -8,6 +8,9 @@ HERE=os.path.dirname(os.path.abspath(__file__))
 ARGS=[os.path.abspath(x) if i<3 else x for i,x in enumerate(sys.argv[1:5])] if len(sys.argv)>4 else sys.argv[1:5]; os.chdir(HERE)
 WJ='weeks.json'
 def load(): return json.load(open(WJ,encoding='utf-8')) if os.path.exists(WJ) else []
+def clean_title(t):
+    """제목에서 <br> 과 '이번 주는 ' 접두, 바깥 따옴표를 뺀다(사용자: '이번 주는' 붙이지 말 것)"""
+    t=re.sub(r'<br\s*/?>',' ',t).strip(); t=re.sub(r'^이번 주는\s*','',t); t=re.sub(r"^['‘’\"](.*)['‘’\"]$",r'\1',t); return t
 def icons():
     """앱 아이콘: 검은 둥근 네모에 흰 '주간'. Pretendard Bold 가 없으면 기본 글꼴"""
     from PIL import Image, ImageDraw, ImageFont
@@ -88,6 +91,7 @@ else if(ios)f.innerHTML='읽은 호는 파란 점이 사라집니다(이 기기�
 
 def build(weeks):
     weeks=sorted(weeks,key=lambda w:w['date'],reverse=True)
+    for w in weeks: w['title']=clean_title(w['title'])
     json.dump(weeks,open(WJ,'w',encoding='utf-8'),ensure_ascii=False,indent=1)
     icons()
     open('manifest.webmanifest','w',encoding='utf-8').write(json.dumps({
@@ -125,7 +129,7 @@ cpath,pc,ph,date=ARGS
 datetime.date.fromisoformat(date)
 sys.path.insert(0,os.path.dirname(os.path.abspath(cpath))); spec=importlib.util.spec_from_file_location('C',cpath); C=importlib.util.module_from_spec(spec); spec.loader.exec_module(C)
 d=f'weeks/{date}'; os.makedirs(d,exist_ok=True); shutil.copy(pc,f'{d}/pc.html'); shutil.copy(ph,f'{d}/phone.html')
-w=dict(date=date,week=C.META['week'],title=re.sub(r'<br\s*/?>',' ',C.META['title']),topics=[T['h2'] for T in C.TOPICS])
+w=dict(date=date,week=C.META['week'],title=clean_title(C.META['title']),topics=[T['h2'] for T in C.TOPICS])
 weeks=[x for x in load() if x['date']!=date]+[w]; build(weeks)
 push(f'{date} {w["week"]} 올림')
 print('주소: https://ganghee1461-lang.github.io/claude-weekly/weeks/'+date+'/')
