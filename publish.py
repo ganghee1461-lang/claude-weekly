@@ -4,7 +4,8 @@
          python3 publish.py --rebuild                                        (index 만 다시 만들고 푸시)
 폴더: weeks/YYYY-MM-DD/pc.html, phone.html / weeks.json(연혁) / index.html(목록) / latest/ (최신 주로 이동)"""
 import sys, os, json, shutil, subprocess, importlib.util, re, datetime
-HERE=os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE)
+HERE=os.path.dirname(os.path.abspath(__file__))
+ARGS=[os.path.abspath(x) if i<3 else x for i,x in enumerate(sys.argv[1:5])] if len(sys.argv)>4 else sys.argv[1:5]; os.chdir(HERE)
 WJ='weeks.json'
 def load(): return json.load(open(WJ,encoding='utf-8')) if os.path.exists(WJ) else []
 def build(weeks):
@@ -52,7 +53,7 @@ def push(msg):
     subprocess.run(['git','commit','-q','-m',msg],check=True); subprocess.run(['git','push','-q'],check=True); print('푸시함:',msg)
 if sys.argv[1:2]==['--rebuild']:
     build(load()); push('연혁 다시 만듦'); sys.exit()
-cpath,pc,ph,date=sys.argv[1:5]
+cpath,pc,ph,date=ARGS
 datetime.date.fromisoformat(date)
 sys.path.insert(0,os.path.dirname(os.path.abspath(cpath))); spec=importlib.util.spec_from_file_location('C',cpath); C=importlib.util.module_from_spec(spec); spec.loader.exec_module(C)
 d=f'weeks/{date}'; os.makedirs(d,exist_ok=True); shutil.copy(pc,f'{d}/pc.html'); shutil.copy(ph,f'{d}/phone.html')
