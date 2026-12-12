@@ -49,22 +49,19 @@ main{max-width:640px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top))
 .k{font-size:14px;color:#6e6e73;font-weight:600}h1{font-size:28px;line-height:1.25;letter-spacing:-.7px;margin-top:4px}
 .cnt{font-size:14px;color:#86868b}
 a{color:inherit;text-decoration:none}
-.bk{position:relative;display:flex;flex-direction:column;background:#fff;border:1px solid #d2d2d7;border-radius:6px 14px 14px 6px;padding:18px 16px 16px 20px;aspect-ratio:3/4;box-shadow:inset 6px 0 0 #1d1d1f,0 1px 2px rgba(0,0,0,.05);transition:transform .15s}
+.bk{position:relative;display:flex;flex-direction:column;background:#f5f5f7;border-radius:16px;padding:16px 16px 14px;aspect-ratio:1/1;transition:transform .15s}
 .bk:active{transform:scale(.97)}
 .bk .no{font-size:12px;color:#86868b;font-weight:600;letter-spacing:.2px}
-.bk .tt{margin-top:8px;font-size:17px;line-height:1.3;font-weight:700;letter-spacing:-.4px;word-break:keep-all}
+.bk .tt{margin-top:8px;font-size:18px;line-height:1.3;font-weight:700;letter-spacing:-.4px;word-break:keep-all}
 .bk .dt{margin-top:auto;font-size:12px;color:#86868b;font-weight:500}
 .bk .new,.bk .done{position:absolute;right:12px;top:12px;font-style:normal;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px}
-.bk .new{background:#1d1d1f;color:#fff}.bk .done{display:none;background:#f5f5f7;color:#86868b}
+.bk .new{background:#1d1d1f;color:#fff}.bk .done{display:none;background:#fff;color:#86868b}
 .bk.read .new{display:none}.bk.read .done{display:inline}.bk.read .tt{color:#6e6e73}
-.bk.big{margin-top:20px;aspect-ratio:auto;min-height:200px;background:#1d1d1f;color:#f5f5f7;border-color:#1d1d1f;box-shadow:inset 6px 0 0 #0066cc;padding:22px 22px 20px 26px}
-.bk.big .no{color:#a1a1a6}.bk.big .tt{font-size:26px;margin-top:10px;letter-spacing:-.6px;padding-right:56px}.bk.big .dt{color:#a1a1a6;margin-top:28px;font-size:13px}
-.bk.big .new{background:#fff;color:#1d1d1f;top:16px;right:16px}.bk.big.read .tt{color:#f5f5f7}.bk.big .done{background:#3a3a3c;color:#d2d2d7;top:16px;right:16px}
-.pcl{display:none;margin-top:10px;text-align:center;color:#0066cc;font-size:15px;font-weight:600}
+.pcl{display:none;margin-top:8px;color:#0066cc;font-size:14px;font-weight:600}
 @media(min-width:601px){.pcl{display:block}}
 h3{font-size:14px;color:#6e6e73;font-weight:600;margin-top:34px;padding-bottom:10px;border-bottom:1px solid #d2d2d7}
 .cnt{font-size:14px;color:#86868b}
-.shelf{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:16px}
+.shelf{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:22px}
 @media(min-width:601px){.shelf{grid-template-columns:repeat(3,1fr)}}
 .empty{padding:18px 0;color:#86868b;font-size:15px}
 .foot{margin-top:30px;font-size:13px;color:#86868b;line-height:1.5}
@@ -72,7 +69,6 @@ h3{font-size:14px;color:#6e6e73;font-weight:600;margin-top:34px;padding-bottom:1
 </style></head><body><main>
 <div class="top"><div><div class="k">매주 목요일 업데이트</div><h1>클로드 주간 활용법</h1></div><div class="cnt">__CNT__호</div></div>
 __HERO__
-<h3>지난 호</h3>
 <div class="shelf">__ROWS__</div>
 <div class="foot" id="foot">읽은 호는 '읽음'으로 표시됩니다(이 기기에만 저장). <b>홈 화면에 추가</b>하면 앱처럼 쓸 수 있습니다.</div>
 </main>
@@ -101,8 +97,8 @@ def build(weeks):
         no=n-i
         return ('<a class="bk%s" href="weeks/%s/phone.html" data-date="%s"><span class="no">No.%d</span><span class="tt">%s</span><span class="dt">%s  |  %s</span><em class="new">NEW</em><em class="done">읽음</em></a>\n'
                 %(' big' if big else '',w['date'],w['date'],no,w['title'],w['date'].replace('-','.'),w['week']))
-    hero=cover(weeks[0],0,True)+'<a class="pcl" href="weeks/%s/pc.html">컴퓨터로 보기(장표)</a>'%weeks[0]['date'] if weeks else ''
-    rows=''.join(cover(w,i) for i,w in enumerate(weeks[1:],1))
+    hero='<a class="pcl" href="weeks/%s/pc.html">이번 주 호를 컴퓨터용 장표로 보기</a>'%weeks[0]['date'] if weeks else ''
+    rows=''.join(cover(w,i) for i,w in enumerate(weeks))
     html=HOME_TPL.replace('__CNT__',str(len(weeks))).replace('__HERO__',hero).replace('__ROWS__',rows or '<div class="empty">다음 주부터 여기에 쌓입니다.</div>')
     open('index.html','w',encoding='utf-8').write(html)
     if weeks:
