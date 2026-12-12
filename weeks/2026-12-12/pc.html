@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>12월 2주 클로드 활용법</title>
+<style>
+:root{color-scheme:light only;--ink:#1d1d1f;--g3:#6e6e73;--g2:#86868b;--g1:#d2d2d7;--g0:#f5f5f7;--blue:#0071e3;--ease:cubic-bezier(.22,.8,.26,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic",sans-serif;letter-spacing:-.2px;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.wrap{position:fixed;inset:0;display:grid;place-items:center}
+.stage{position:relative;width:1280px;height:720px;background:#fff;overflow:hidden;transform-origin:center;border-radius:0}
+/* 화면 전환 */
+.scr{position:absolute;inset:0;padding:52px 64px 84px;opacity:0;transform:translateX(60px);transition:transform .55s var(--ease),opacity .45s var(--ease);pointer-events:none;visibility:hidden}
+.scr.cur{opacity:1;transform:none;pointer-events:auto;visibility:visible}
+.scr.out{opacity:0;transform:translateX(-60px);visibility:visible}
+.stage.back .scr{transform:translateX(-60px)} .stage.back .scr.out{transform:translateX(60px)} .stage.back .scr.cur{transform:none}
+/* 등장 애니메이션(화면이 cur 될 때 자식이 순서대로) */
+.cur .up{animation:up .6s var(--ease) both}
+.cur .up:nth-child(2){animation-delay:.08s}.cur .up:nth-child(3){animation-delay:.16s}.cur .up:nth-child(4){animation-delay:.24s}.cur .up:nth-child(5){animation-delay:.32s}.cur .up:nth-child(6){animation-delay:.4s}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+/* 공통 글 */
+.k{font-size:14px;font-weight:600;color:var(--blue);letter-spacing:0}
+h1{font-size:64px;line-height:1.08;font-weight:700;letter-spacing:-1.6px}
+h2{font-size:30px;line-height:1.25;font-weight:700;letter-spacing:-.7px;margin-top:6px}
+.lead{font-size:15px;line-height:1.7;color:var(--g3);margin-top:14px}
+.mine{margin-top:auto;padding-top:16px;border-top:1px solid var(--g1);font-size:15px;line-height:1.55}
+.mine b{display:block;font-size:12px;font-weight:700;color:var(--g2);margin-bottom:4px;letter-spacing:.2px}
+/* 표지 */
+.cover{background:#000;color:#f5f5f7;padding:96px}
+.cover h1{margin-top:22px}
+.cover .s{font-size:20px;line-height:1.5;color:#a1a1a6;margin-top:22px;max-width:760px}
+.cover .go{margin-top:56px;display:inline-flex;align-items:center;gap:10px;background:#fff;color:#000;padding:14px 22px;border-radius:999px;font-size:16px;font-weight:600;transition:transform .25s var(--ease),background .25s}
+.cover .go:hover{background:var(--g0)} .cover .go:active{transform:scale(.95)}
+.cover .go i{display:inline-block;width:8px;height:8px;border-right:2px solid #000;border-top:2px solid #000;transform:rotate(45deg)}
+/* 목차 */
+.toc .rows{margin-top:26px;border-top:1px solid var(--ink)}
+.toc .row{display:grid;grid-template-columns:72px 1fr 28px;align-items:center;gap:20px;padding:15px 8px;border-bottom:1px solid var(--g1);width:100%;text-align:left;transition:background .25s,padding-left .3s var(--ease)}
+.toc .row:hover{background:var(--g0);padding-left:20px}
+.toc .row .n{font-size:28px;font-weight:700;color:var(--g1);transition:color .25s}
+.toc .row:hover .n{color:var(--blue)}
+.toc .row b{font-size:20px;font-weight:600;display:block}
+.toc .row span{font-size:14px;color:var(--g3);display:block;margin-top:3px}
+.toc .row i{width:9px;height:9px;border-right:1.5px solid var(--g2);border-top:1.5px solid var(--g2);transform:rotate(45deg);justify-self:end;transition:transform .3s var(--ease)}
+.toc .row:hover i{transform:rotate(45deg) translate(4px,-4px)}
+/* 주제 화면 뼈대 */
+.topic{display:grid;grid-template-columns:400px minmax(0,1fr);gap:48px}
+.left{display:flex;flex-direction:column;min-height:0}
+.right{min-width:0;min-height:0;display:grid;grid-template-rows:1fr 1fr;gap:16px}
+.right.r3{grid-template-rows:auto auto minmax(0,1fr)}
+.card{background:#fff;border:1px solid #e0e0e0;border-radius:18px;padding:20px 24px 22px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.card .bd{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.card .bd.top{justify-content:flex-start}
+.card .t{font-size:13px;font-weight:600;color:var(--g3);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.card .t small{font-weight:500;color:var(--g2)}
+/* 팀 구조도 */
+.org{display:grid;grid-template-columns:1fr;gap:0}
+.org{width:100%;display:flex;flex-direction:column;align-items:center}
+.boss{background:var(--ink);color:#fff;border-radius:14px;padding:13px 18px;display:inline-flex;align-items:baseline;gap:12px}
+.boss b{font-size:17px} .boss span{font-size:13px;color:#a1a1a6}
+.wire{height:22px;position:relative;width:calc(66.7% - 2px)}
+.wire::before{content:"";position:absolute;left:50%;top:0;width:1.5px;height:11px;background:var(--g1)}
+.wire::after{content:"";position:absolute;left:0;right:0;top:11px;height:1.5px;background:var(--g1)}
+.mems{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%}
+.mem{position:relative;background:var(--g0);border:1px solid transparent;border-radius:14px;padding:12px 14px;text-align:center;transition:transform .3s var(--ease),box-shadow .3s,border-color .3s}
+.mem::before{content:"";position:absolute;left:50%;top:-11px;width:1.5px;height:11px;background:var(--g1)}
+.mem:hover{transform:translateY(-2px)} .mem.on{background:#fff;border-color:var(--ink)} .mem:active{transform:scale(.97)}
+.mem b{display:block;font-size:15px} .mem span{display:block;font-size:12.5px;line-height:1.45;color:var(--g3);margin-top:4px}
+.mem.off b{color:var(--g3)}
+/* 규칙 선택: 칩 + 설명 */
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{padding:8px 13px;border-radius:999px;background:var(--g0);border:1px solid transparent;font-size:13.5px;font-weight:500;transition:all .3s var(--ease)}
+.chip:hover{border-color:var(--g1)} .chip:active{transform:scale(.95)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.expl{position:relative;display:grid;width:100%;max-width:560px;min-height:58px;margin-top:14px;font-size:15px;line-height:1.55;color:var(--g3)}
+.expl p{grid-area:1/1;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .35s var(--ease),transform .35s var(--ease)}
+.expl p.on{opacity:1;transform:none;visibility:visible}
+.expl b{color:var(--ink)}
+/* 전환(세그먼트) */
+.seg{position:relative;display:grid;grid-template-columns:1fr 1fr;background:#e8e8ed;border-radius:12px;padding:3px;width:360px;margin:0 auto}
+.seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);background:#fff;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.08);transition:transform .4s var(--ease)}
+.seg.b::before{transform:translateX(100%)}
+.seg button{position:relative;padding:9px 0;font-size:14px;font-weight:600;color:var(--g3);transition:color .3s}
+.seg.a button:first-child,.seg.b button:last-child{color:var(--ink)}
+.know{display:flex;gap:10px;margin-top:12px;justify-content:center}
+.know .c{padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;background:var(--ink);color:#fff;border:1px solid transparent;text-decoration:line-through;text-decoration-color:transparent;transition:background .45s var(--ease),color .45s var(--ease),border-color .45s var(--ease),text-decoration-color .45s var(--ease)}
+.know .c.off{background:#fff;color:var(--g2);border:1px dashed var(--g1);text-decoration-color:var(--g2)}
+.panes{position:relative;margin-top:10px;min-height:40px;width:100%;max-width:520px}
+.panes p{position:absolute;inset:0;font-size:15px;line-height:1.55;color:var(--g3);opacity:0;transform:translateY(8px);transition:all .4s var(--ease)}
+.panes p.on{opacity:1;transform:none}
+/* 숫자 */
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fact{background:#fff;border:1px solid #e0e0e0;border-radius:18px;padding:10px 20px;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;text-align:left}
+.fact b{display:block;font-size:30px;font-weight:700;letter-spacing:-.8px;white-space:nowrap}
+.fact span{display:block;font-size:13px;line-height:1.45;color:var(--g3)}
+/* 사례 띠 */
+.strip{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:10px;width:100%;height:100%}
+.strip div{background:var(--g0);border-radius:12px;padding:8px 12px;text-align:left;transition:transform .3s var(--ease),border-color .3s}
+.strip div:hover{transform:translateY(-2px)}
+.strip b{display:block;font-size:13px} .strip span{display:block;font-size:11.5px;line-height:1.38;color:var(--g3);margin-top:2px}
+/* 하단 바 */
+.bar{position:absolute;left:64px;right:64px;bottom:22px;height:40px;display:flex;align-items:center;gap:18px;font-size:13px;color:var(--g2)}
+.bar .nav{display:flex;gap:6px}
+.bar .nav button{width:36px;height:36px;border-radius:50%;border:1px solid var(--g1);display:grid;place-items:center;transition:all .25s}
+.bar .nav button:hover{background:var(--ink);border-color:var(--ink)} .bar .nav button:hover i{border-color:#fff}
+.bar .nav i{width:8px;height:8px;border-right:1.5px solid var(--ink);border-top:1.5px solid var(--ink);transform:rotate(45deg);margin-left:-3px}
+.bar .nav button:first-child i{transform:rotate(-135deg);margin-left:3px}
+.dots{display:flex;gap:6px;margin-left:4px}
+.dots button{width:8px;height:8px;border-radius:50%;background:var(--g1);transition:all .3s var(--ease)}
+.dots button.on{width:22px;background:var(--ink);border-radius:4px}
+.bar .where{margin-left:auto;display:flex;gap:14px;align-items:center}
+.bar .where button{color:var(--g3);font-weight:600;padding:6px 10px;border-radius:8px;transition:background .25s}
+.bar .where button:hover{background:var(--g0)}
+.cover~.bar{display:none}
+/* 문장 서랍 */
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:70%;background:#1d1d1f;color:#f5f5f7;border-radius:22px 22px 0 0;padding:26px 64px 32px;transform:translateY(102%);transition:transform .5s var(--ease);z-index:5;overflow:auto}
+.sheet.on{transform:none}
+.sheet .h{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.sheet .h b{font-size:17px} .sheet .h button{color:#a1a1a6;font-size:14px;padding:6px 10px;border-radius:8px}
+.sheet .h button:hover{background:#2c2c2e;color:#fff}
+.qs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.q{background:#2c2c2e;border-radius:14px;padding:14px 16px}
+.q .l{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#a1a1a6;font-weight:600;margin-bottom:8px}
+.q .copy{font-size:12px;font-weight:600;color:#fff;background:#3a3a3c;padding:5px 10px;border-radius:999px;transition:background .25s,transform .2s}
+.q .copy:hover{background:#48484a} .q .copy.ok{background:var(--blue);transform:scale(1.04)}
+.q .t{font-size:14.5px;line-height:1.6;color:#f5f5f7}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .4s;z-index:4}
+.dim.on{opacity:1;pointer-events:auto}
+.open{align-self:flex-start;margin-top:auto;display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;border:1px solid var(--g1);font-size:13.5px;font-weight:600;transition:all .25s}
+.open:hover{background:var(--ink);color:#fff;border-color:var(--ink)} .open:active{transform:scale(.95)}
+.open em{font-style:normal;background:var(--ink);color:#fff;font-size:11px;padding:1px 7px;border-radius:999px} .open:hover em{background:#fff;color:var(--ink)}
+.toast{position:absolute;left:50%;top:28px;transform:translate(-50%,-20px);background:var(--ink);color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;transition:all .35s var(--ease);z-index:9}
+.toast.on{opacity:1;transform:translateX(-50%)}
+
+
+/* 비율 고정: 열은 절대 늘지 않음(펼침 대신 칩 + 고정 높이 설명 칸) */
+.left,.card .bd{overflow:hidden}
+/* 내 업무에 써 보면: 회색 카드 + 검은 이름표 */
+.mine{margin-top:auto;padding:12px 16px 13px;border-top:0;background:var(--g0);border-radius:14px;font-size:14px;line-height:1.5;color:var(--ink)}
+.mine b{display:table;font-size:11.5px;font-weight:700;color:#fff;background:var(--ink);border-radius:999px;padding:3px 9px;margin-bottom:6px;letter-spacing:.2px}
+
+/* 왼쪽 열 선택 줄(폭 같음, 높이 고정) */
+.lrows{margin-top:16px}
+.lrows .h{font-size:12px;font-weight:700;color:var(--g2);margin-bottom:4px;letter-spacing:.2px}
+.lrows .rows{border-top:1px solid var(--g1)}
+.lrows .row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;height:34px;padding:0 4px 0 10px;border-bottom:1px solid var(--g1);font-size:13.5px;font-weight:500;color:var(--g3);text-align:left;position:relative;transition:color .25s,background .25s}
+.lrows .row::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:2px;background:transparent;border-radius:1px;transition:background .25s}
+.lrows .row.on{color:var(--ink);font-weight:600;background:var(--g0)} .lrows .row.on::before{background:var(--ink)}
+.lrows .row i{width:6px;height:6px;border-right:1.5px solid var(--g1);border-top:1.5px solid var(--g1);transform:rotate(45deg);flex:none;transition:border-color .25s} .lrows .row.on i{border-color:var(--ink)}
+.lrows .expl{max-width:none;min-height:44px;margin-top:8px;font-size:13.5px;line-height:1.65;text-align:left}
+/* 오른쪽 칩: 칸 폭을 같게 */
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%}
+.chips.c3 .chip,.chips.c4 .chip{justify-content:center;text-align:center;line-height:1.3;min-height:38px}
+.chips.c3 .chip{flex:0 0 calc(33.333% - 6px)} .chips.c4 .chip{flex:0 0 calc(25% - 6px)}
+.chip{display:inline-flex;align-items:center}
+
+/* 왼쪽 열 보조 목록(펼침) */
+.lacc{margin-top:10px;border-top:1px solid var(--g1)}
+.lacc details{border-bottom:1px solid var(--g1)}
+.lacc summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;font-size:13.5px;font-weight:600;transition:opacity .15s}
+.lacc summary::-webkit-details-marker{display:none}
+.lacc summary:active{opacity:.6}
+.lacc summary i{font-style:normal;color:var(--g2);font-size:18px;line-height:1;transition:transform .3s var(--ease)}
+.lacc details[open] summary i{transform:rotate(45deg)}
+.lacc p{font-size:13.5px;line-height:1.5;color:var(--g3);padding:0 0 10px;animation:up .35s var(--ease) both}
+.lacc .h{font-size:12px;font-weight:700;color:var(--g2);margin:14px 0 4px;letter-spacing:.2px}
+/* 숫자 작은 줄(왼쪽 열) */
+.nums{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.nums div{border-top:1px solid var(--g1);padding-top:4px}
+.nums b{display:block;font-size:18px;font-weight:700;letter-spacing:-.5px;line-height:1.2}
+.nums span{display:block;font-size:12px;line-height:1.5;color:var(--g3);margin-top:2px}
+/* 단계 레일 */
+.rail{display:grid;gap:8px;width:100%}
+.stp{position:relative;background:var(--g0);border:1px solid transparent;border-radius:14px;padding:10px 8px 9px;text-align:center;transition:all .3s var(--ease);min-height:86px;display:flex;flex-direction:column;align-items:center}
+.stp:hover{transform:translateY(-2px)} .stp:active{transform:scale(.97)}
+.stp.on{background:#fff;border-color:var(--ink)}
+.stp .dot{width:26px;height:26px;border-radius:50%;background:#fff;border:1px solid var(--g1);display:grid;place-items:center;font-size:12px;font-weight:700;margin-bottom:8px;transition:all .3s}
+.stp.ok .dot{background:var(--ink);color:#fff;border-color:var(--ink)}
+.stp b{font-size:13.5px;line-height:1.3} .stp span{font-size:11.5px;line-height:1.35;color:var(--g3);margin-top:3px}
+.stp .tag{font-size:10px;font-weight:700;background:var(--ink);color:#fff;border-radius:4px;padding:1px 5px;margin-top:5px}
+.sdet{position:relative;width:100%;margin-top:14px;min-height:150px}
+.sdet>div{position:absolute;inset:0;opacity:0;transform:translateY(8px);transition:all .35s var(--ease);text-align:left}
+.sdet>div.on{opacity:1;transform:none}
+.sdet p{font-size:14.5px;line-height:1.55;color:var(--ink)}
+.sdet .q{background:var(--g0);color:var(--ink);margin-top:10px;padding:10px 14px}
+.sdet .q .l{color:var(--g3)} .sdet .q .t{color:var(--ink);font-size:13.5px} .sdet .q .copy{background:#fff;color:var(--ink)}
+.sdet .q .copy:hover{background:var(--g1)} .sdet .q .copy.ok{background:var(--blue);color:#fff}
+.rails{position:relative;width:100%}
+.rails .rw{display:none;animation:up .4s var(--ease) both} .rails .rw.on{display:block}
+/* 두 칸 비교 */
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.vs div{border-radius:14px;padding:11px 14px;background:var(--g0);text-align:left}
+.vs div.dark{background:var(--ink);color:#fff}
+.vs b{display:block;font-size:14px;margin-bottom:3px} .vs span{font-size:12.5px;line-height:1.45;opacity:.85}
+/* 뒤집기 카드 */
+.fgrid{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:10px;width:100%;flex:1;min-height:0;perspective:1200px}
+.fc{position:relative;cursor:pointer;min-height:0}
+.fc .in{position:absolute;inset:0;transition:transform .6s var(--ease);transform-style:preserve-3d}
+.fc.on .in{transform:rotateY(180deg)}
+.fc .f,.fc .b{position:absolute;inset:0;border-radius:14px;padding:12px 13px;text-align:left;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;display:flex;flex-direction:column}
+.fc .f{background:var(--g0)} .fc .b{background:var(--ink);color:#fff;transform:rotateY(180deg)}
+.fc .k{font-size:11px;font-weight:700;color:var(--g2);margin-bottom:6px;letter-spacing:.2px} .fc .b .k{color:#a1a1a6}
+.fc .f p{font-size:13px;line-height:1.45;color:var(--g3)} .fc .b p{font-size:12.5px;line-height:1.45}
+.fc .b .why{font-size:11.5px;line-height:1.4;color:#a1a1a6;margin-top:auto;padding-top:6px}
+.fc .f .hint{margin-top:auto;font-size:11px;color:var(--g2)}
+/* 전후 막대 */
+.bars{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:14px 28px;text-align:left}
+.bars .g b{display:block;font-size:14px;margin-bottom:6px}
+.bars .r{display:flex;align-items:center;gap:10px;margin:5px 0}
+.bars .r i{display:block;height:20px;border-radius:0 4px 4px 0;background:var(--blue);transform-origin:left}
+.bars .r i.pre{background:#9fc6f2}
+.cur .bars .r i{animation:grow .9s var(--ease) both} .cur .bars .r:nth-child(3) i{animation-delay:.25s}
+@keyframes grow{from{transform:scaleX(0)}}
+.bars .r span{font-size:13px;white-space:nowrap;color:var(--g3)}
+.bars .hint{grid-column:1/3;font-size:12px;color:var(--g2)}
+/* 점검표 */
+.chk{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;width:100%;text-align:left}
+.chk label{display:grid;grid-template-columns:24px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--g1);cursor:pointer;align-items:start}
+.chk input{appearance:none;-webkit-appearance:none;width:20px;height:20px;border:1.5px solid var(--g2);border-radius:6px;margin-top:2px;display:grid;place-content:center;background:#fff;transition:all .25s var(--ease)}
+.chk input:checked{background:var(--ink);border-color:var(--ink);transform:scale(1.05)}
+.chk input:checked:after{content:"";width:9px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.chk b{display:block;font-size:13.5px;line-height:1.4;transition:color .25s} .chk span{display:block;font-size:12px;line-height:1.4;color:var(--g3);margin-top:2px}
+.chk input:checked~div b{color:var(--g2);text-decoration:line-through}
+.pbar{width:100%;height:4px;background:var(--g0);border-radius:2px;margin-top:14px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--ink);transition:width .5s var(--ease)}
+.ptxt{font-size:12.5px;color:var(--g3);margin-top:6px;align-self:flex-start}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.split div{background:var(--g0);border-radius:14px;padding:12px 14px;text-align:left;font-size:13px;line-height:1.5;color:var(--g3)}
+.split b{display:block;font-size:14px;color:var(--ink);margin-bottom:3px}
+.me{width:100%;text-align:left;font-size:13.5px;line-height:1.5;margin-top:12px;color:var(--ink)}
+.list2{width:100%;text-align:left;border-top:1px solid var(--g1)}
+.list2 div{padding:9px 0;border-bottom:1px solid var(--g1)} .list2 b{font-size:14px;display:block} .list2 span{font-size:12.5px;line-height:1.45;color:var(--g3)}
+.endscr{background:#000;color:#f5f5f7;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.endscr h2{font-size:40px} .endscr p{color:#a1a1a6;margin-top:14px;font-size:17px}
+.endscr .go{margin-top:40px;background:#fff;color:#000;padding:13px 22px;border-radius:999px;font-weight:600;transition:transform .2s}
+.endscr .go:active{transform:scale(.95)}
+</style>
+</head>
+<body>
+<div class="wrap"><div class="stage" id="stage">
+<section class="scr cover" data-name="표지">
+  <div class="k up">클로드 주간 활용법  |  12월 2주</div>
+  <h1 class="up">이번 주는<br>'나눠서 맡기기'</h1>
+  <p class="s up">한 번에 다 시키지 말고 단계로 나누고, 만든 쪽과 검토하는 쪽을 떼어 놓는 이야기가 이번 주 내내 나왔어요. 여섯 가지로 묶었습니다.</p>
+  <button class="go up" data-go="1">목차 보기 <i></i></button>
+</section><section class="scr toc" data-name="목차"><div class="k up">목차</div><h2 class="up">여섯 가지, 하나씩 넘겨 보세요</h2><div class="rows up"><button class="row" data-go="2"><span class="n">01</span><div><b>클로드 코드를 팀장으로 두고, 다른 AI를 직원처럼 부르세요</b><span>복사 택배 대신 한 곳의 지시로</span></div><i></i></button><button class="row" data-go="3"><span class="n">02</span><div><b>검토는 새 창에서 시키세요</b><span>쓴 AI 말고, 같은 대화 말고</span></div><i></i></button><button class="row" data-go="4"><span class="n">03</span><div><b>큰 일은 단계로 쪼개고, 단계마다 확인받으세요</b><span>영상 편집과 3D 모형 사례</span></div><i></i></button><button class="row" data-go="5"><span class="n">04</span><div><b>예전 모델에 맞춰 둔 습관을 지금 모델에 맞게 바꾸세요</b><span>권한, 노력, CLAUDE.md</span></div><i></i></button><button class="row" data-go="6"><span class="n">05</span><div><b>매주 하는 일은 명령으로, 사던 작은 앱은 직접 만드세요</b><span>4시간이 45분으로, 앱은 3분</span></div><i></i></button><button class="row" data-go="8"><span class="n">06</span><div><b>쓰기 전에 이것만 점검하세요</b><span>권한, 사용량, 남이 만든 것</span></div><i></i></button></div></section><section class="scr topic" data-name="01 여러 AI를 팀으로"><div class="left"><div class="k up">01  여러 AI를 팀으로 부리기</div><h2 class="up">클로드 코드를 팀장으로 두고, 다른 AI를 직원처럼 부르세요</h2><p class="lead up">제미나이에서 찾고, 클로드에 붙이고, 챗GPT에 다시 붙이던 '복사 택배'를 클로드 코드 한 곳의 지시로 바꾸는 방법이에요. 클로드 코드는 내 폴더에서 파일을 읽고 쓰고 다른 프로그램을 실행할 수 있어서 팀장을 맡겨요.</p><p class="lead up" style=margin-top:10px>다른 AI는 CLI로 불러요. CLI는 글자 한 줄로 부르는 프로그램이라, AI끼리 쓰는 내선 전화라고 생각하면 돼요.</p><div class="lrows up"><div class="h">비용과 계정</div><div class="rows" data-pick="t01s0"><button class="row on" data-x="글 쓰고 검사하는 연결은 여기서부터 돼요.">클로드 Pro(월 20달러)부터<i></i></button><button class="row" data-x="한도는 작아요. 안티그래비티는 만 18세 이상 개인 계정. 그림은 코덱스 유료 요금제가 필요해요.">코덱스, 안티그래비티는 무료 계정으로 시작<i></i></button><button class="row" data-x="수정하지 않은 공식 CLI를 내 계정으로 다른 AI가 도구처럼 부르는 건 된다고 구글 문서에 있대요. 로그인 정보 빼내기, 프로그램 수정, 계정 나눠 쓰기는 안 되고, 약관은 바뀔 수 있어요.">계정 정지 걱정은<i></i></button></div><div class="expl" id="t01s0"></div></div><button class="open up" data-sheet="s01">프롬프트 <em>4</em></button></div><div class="right"><div class="card up"><div class="t">누가 무엇을 맡나 <small>칸을 눌러 보세요</small></div><div class="bd "><div class="org"><div class="boss"><b>팀장: 클로드 코드</b><span>지시하고 검사만, 최종 파일은 팀장만</span></div><div class="wire"></div><div class="mems" data-pick="t01p0"><button class="mem on" data-x="팀장은 직접 만들지 않아요. 초안이 별로면 <b>왜 별로인지 이유를 적어</b> 다시 시켜요. 규칙은 그 폴더의 CLAUDE.md 에 적어 두면 다음부터 대체로 지켜요."><b>클로드 코드</b><span>지시, 검사, 최종 파일</span></button><button class="mem" data-x="제미나이는 <b>안티그래비티 CLI</b>로 불러요. 긴 자료 읽기와 초안을 맡기고, 빈 작업 폴더에서만 일하게 해요."><b>제미나이</b><span>긴 자료 읽기, 초안</span></button><button class="mem" data-x="챗GPT는 <b>코덱스</b>로 불러요. 그림과 검사를 맡기고, 파일은 읽기 전용으로 둬요."><b>챗GPT</b><span>그림, 검사, 읽기 전용</span></button></div></div><div class="expl" id="t01p0"></div></div></div><div class="card up"><div class="t">써 보니 필요했던 규칙 <small>눌러서 이유 보기</small></div><div class="bd "><div class="chips c3" data-pick="t01p1"><button class="chip on" data-x="초안이 별로면 팀장이 직접 고치지 않아요. <b>왜 별로인지 이유를 적어</b> 다시 시켜요.">팀장은 시키고 판정만</button><button class="chip" data-x="지시서 파일 하나, 답 파일 하나. 자료는 직원이 읽고 팀장은 답 파일의 결론만 읽어요. 명령 한 줄에 <b>3만 자</b>를 넘겨 보냈더니 윈도우가 거절했대요.">말 대신 파일로 넘기기</button><button class="chip" data-x="쓴 AI와 검사하는 AI를 되도록 다르게, 검사는 앞 대화를 모르는 새 창에서. 새 창 검사에서 고칠 곳이 <b>20군데</b> 나왔대요.">만든 AI에게 검사 맡기지 않기</button><button class="chip" data-x="코덱스는 읽기 전용으로, 제미나이는 빈 작업 폴더에서만 일하게 해요.">최종 파일은 팀장만 고치기</button><button class="chip" data-x="제미나이가 안 되면 코덱스, 코덱스도 안 되면 클로드. 한도가 풀리는 시각을 메모해 두되, 메모만 믿지 말고 한 번은 다시 불러 봐요.">한도가 차면 넘길 순서 정해 두기</button><button class="chip" data-x="제미나이가 가져온 근거 주소 <b>53개 중 진짜는 1개</b>였대요. 그 말이 실제로 있는지 열어 보기 전엔 다음 단계로 넘기지 않아요.">주소와 숫자는 직접 열어 확인</button></div><div class="expl" id="t01p1"></div></div></div></div></section><section class="scr topic" data-name="02 검토는 새 창에서"><div class="left"><div class="k up">02  검토는 새 창에서</div><h2 class="up">검토는 새 창에서 시키세요</h2><p class="lead up">같은 대화에서 '검토해 줘'라고 하면, 클로드는 자기가 쓴 과정을 이미 알고 읽어요. 이번 주 사례들은 하나같이 검토를 따로 떼어 냈어요. 쓴 AI 말고 다른 AI에게, 같은 대화 말고 새 창에서요.</p><p class="lead up" style=margin-top:10px>검토를 시킬 땐 '통과'인지 '고침'인지 한 단어로 끝내게 하세요. 그러지 않으면 '좋은 점도 아쉬운 점도 있다'로 흐지부지되기 쉽대요.</p><button class="open up" data-sheet="s02">프롬프트 <em>2</em></button></div><div class="right r3"><div class="card up"><div class="t">검토하는 AI가 아는 것 <small>눌러서 바꿔 보세요</small></div><div class="bd "><div class="seg b" data-seg="t02p0p" data-know="t02p0k"><button>같은 대화에서</button><button>새 창에서</button></div><div class="know" id="t02p0k" data-states="111|001"><span class="c off">쓴 과정</span><span class="c off">앞 대화</span><span class="c">결과물</span></div><div class="panes" id="t02p0p"><p>쓴 과정과 대화를 다 알고 있어서, 왜 그렇게 썼는지 이해한 채로 읽어요.</p><p class=on>결과물만 보고 읽어요. 처음 받아 보는 사람과 같은 자리에서 틀린 곳을 찾아요.</p></div></div></div><div class="facts up"><div class="fact"><b>2~3배</b><span>스스로 확인하게 하면 결과가 이만큼 좋아진다고 클로드 코드를 만든 사람이 말했대요.</span></div><div class="fact"><b>90%</b><span>의도, 좋은 결과의 기준, 좋은 예와 나쁜 예를 주고 스스로 확인하게 하면 첫 판이 이 정도 수준으로 나온대요.</span></div></div><div class="card up"><div class="t">이번 주에 나온 검토 방법</div><div class="bd top"><div class="strip"><div><b>블로그 초안</b><span>다른 AI(코덱스)를 새 창에서 불러 검토</span></div><div><b>코드 변경</b><span>/code-review 가 대화를 모르는 새 에이전트로 검토</span></div><div><b>3D 모형</b><span>하위 에이전트 28개가 부품이 겹치거나 떠 있는지 숫자와 스크린샷으로 확인</span></div><div><b>영상 편집</b><span>만들지 않은 새 하위 에이전트가 장면별 프레임 확인</span></div><div><b>검토 패널</b><span>이상적인 고객, 회의론자, 경쟁사, 고객이 아닌 사람 역할에게 각자 의견 받기</span></div><div><b>로그인 있는 서비스</b><span>사용자 A, B, 관리자로 로그인한 하위 에이전트 셋이 서로의 데이터를 읽어 보게 해 구멍 찾기</span></div></div></div></div></div></section><section class="scr topic" data-name="03 큰 일은 단계로"><div class="left"><div class="k up">03  큰 일은 단계로 쪼개기</div><h2 class="up">큰 일은 단계로 쪼개고, 단계마다 확인받으세요</h2><p class="lead up">3D 모형이든 영상 편집이든, 복잡한 건 한 번에 맡기면 볼 만한 결과가 안 나온대요. 참고 자료, 단계, 따로 검증하는 에이전트가 있어야 한다고요.</p><div class="nums up"><div><b>129편</b><span>지난달 이 방식으로 편집한 영상 수래요. 10분 영상은 53개 장면으로 나눴어요.</span></div><div><b>약 20%</b><span>부품 252개짜리 3D 엔진 하나에 쓴 Max 20 요금제 한 주 사용량. API 요금이었다면 약 776달러.</span></div></div><div class="lrows up"><div class="h">단계마다 더 잘 시키는 법</div><div class="rows" data-pick="t03s1"><button class="row on" data-x="'움직임을 더'처럼 막연하게 말하기보다 편집 용어를 쓰면 결과가 좋아져요. 쓰는 도구의 효과 이름 목록을 참고하세요.">고칠 땐 전문 용어로<i></i></button><button class="row" data-x="마음에 든 결과는 템플릿으로 만들어 두고 다음엔 '템플릿 1로'라고 해요. 쓸 때마다 고쳐 키워요.">잘 된 건 틀로 남기기<i></i></button><button class="row" data-x="클로드가 만든 효과음은 아직 기대 이하래요. 무료 효과음 모음을 주고, 들어 보고 10~15개로 추려 두세요.">준비물은 사람이 골라 주기<i></i></button></div><div class="expl" id="t03s1"></div></div><button class="open up" data-sheet="s03">프롬프트 <em>5</em></button></div><div class="right r3" style="grid-template-rows:auto minmax(0,1fr)"><div class="card up"><div class="t">한 번에 맡기면, 단계로 나누면</div><div class="bd "><div class="vs"><div><b>한 번에 맡기면</b><span>효과까지 다 만든 뒤에 처음 고치기 시작해서, 고치는 데 몇 시간씩 걸려요.</span></div><div class=dark><b>단계로 나누면</b><span>타이밍과 그림 방향을 가장 고치기 쉬운 앞 단계에서 먼저 확정하고 넘어가요.</span></div></div></div></div><div class="card up"><div class="t">단계별로 보기 <small>단계를 누르면 설명이 바뀌어요. 검정 동그라미는 내가 승인한 뒤 넘어가는 단계</small></div><div class="bd top"><div class="seg a" data-seg="t03p1" style="margin-bottom:14px"><button>영상 편집</button><button>3D 모형</button></div><div class="rails" id="t03p1"><div class="rw on"><div class="rail" data-det="t03p1r0d" style="grid-template-columns:repeat(6,1fr)"><button class="stp on"><span class="dot">1</span><b>준비</b><span>폴더 나누고 참고 영상 적기</span></button><button class="stp ok"><span class="dot">2</span><b>러프컷</b><span>공백과 군말을 뺀 소리만</span><span class=tag>확인받기</span></button><button class="stp ok"><span class="dot">3</span><b>스토리보드</b><span>장면마다 정지 화면</span><span class=tag>확인받기</span></button><button class="stp"><span class="dot">4</span><b>장면별 편집</b><span>장면마다 따로 렌더</span></button><button class="stp"><span class="dot">5</span><b>효과음</b><span>고른 효과음만</span></button><button class="stp"><span class="dot">6</span><b>최종 렌더</b><span>내 컴퓨터에 맞게</span></button></div><div class="sdet" id="t03p1r0d"><div class=on><p>raw, references, b-roll, final 폴더를 만들고 참고 영상과 원하는 분위기를 몇 문장으로 적어 둬요.</p></div><div><p>브라우저 창에 띄워 타임라인에서 직접 다듬고, 입 모양이 맞는지 봐요.</p><div class="q"><div class="l">이 단계 프롬프트<button class="copy">복사</button></div><div class="t">원본은 RAW 폴더에, 참고는 이것, 방향은 이렇다. 공백과 군말을 뺀 러프컷을 브라우저 창에 띄워 줘. 내 말에 맞춰 장면별 스토리보드를 만들고, 둘 다 승인 전엔 렌더하지 마.</div></div></div><div><p>러프컷과 동시에 만들어 방향만 먼저 확인해요.</p></div><div><p>만들지 않은 새 하위 에이전트가 프레임을 검사해요.</p><div class="q"><div class="l">이 단계 프롬프트<button class="copy">복사</button></div><div class="t">승인된 스토리보드를 HyperFrames 로 만들되 장면마다 따로 렌더해. 만들지 않은 새 하위 에이전트가 프레임을 확인하고, 장면 타임라인과 초 단위 메모가 되는 플레이어로 열어 줘.</div></div></div><div><p>무료 효과음 모음에서 10~15개를 추려 주고, 같은 플레이어에서 들어 봐요.</p></div><div><p>내 하드웨어에 맞는 방법을 먼저 조사하게 해요.</p><div class="q"><div class="l">이 단계 프롬프트<button class="copy">복사</button></div><div class="t">4K 30fps 또는 1080p 로 렌더하려는데, 내 하드웨어를 확인하고 가장 좋은 방법을 조사해 줘.</div></div></div></div></div><div class="rw"><div class="rail" data-det="t03p1r1d" style="grid-template-columns:repeat(6,1fr)"><button class="stp on"><span class="dot">1</span><b>참고 이미지</b><span>콘셉트 이미지 여러 장</span></button><button class="stp"><span class="dot">2</span><b>부품 목록</b><span>위치, 크기, 재질을 숫자로</span></button><button class="stp"><span class="dot">3</span><b>나눠서 제작</b><span>하위 에이전트 6개가 구역별로</span></button><button class="stp"><span class="dot">4</span><b>따로 검증</b><span>하위 에이전트 28개가</span></button><button class="stp"><span class="dot">5</span><b>조명, 렌더</b><span>약하면 클라우드 GPU</span></button><button class="stp"><span class="dot">6</span><b>웹에 올리기</b><span>Three.js 로 옮기기</span></button></div><div class="sdet" id="t03p1r1d"><div class=on><p>부품으로 쪼개 만들기 가장 쉬운 것을 고르게 해요.</p></div><div><p>parts.json 이라는 목록 파일을 먼저 만들어요.</p><div class="q"><div class="l">이 단계 프롬프트<button class="copy">복사</button></div><div class="t">parts.json 을 써 줘. 부품마다 축 위치, 크기(미터), 재질, 개수, 붙는 곳. 구역마다 벗어나면 안 되는 테두리를 주고, 뷰끼리 다르면 하나를 골라 밝혀.</div></div></div><div><p>블렌더는 파이썬 스크립트로 움직여요.</p></div><div><p>겹치거나 떠 있는 부품을 찾아요. 검증 에이전트는 대화에 끼지 않은 별도 맥락에서 돌리고, 비교 기준을 줘야 해요.</p><div class="q"><div class="l">이 단계 프롬프트<button class="copy">복사</button></div><div class="t">하위 에이전트를 띄워 parts.json 을 산술만으로 검사해. 모든 부품이 테두리 안에 있나, 이웃끼리 겹치나.</div></div></div><div><p>컴퓨터가 약하면 클라우드 GPU를 써요.</p></div><div><p>삼각형 300만 개짜리를 그대로 올리면 느려서 얼마나 줄일지 정해야 해요.</p></div></div></div></div></div></div></div></section><section class="scr topic" data-name="04 지금 모델에 맞게"><div class="left"><div class="k up">04  설정을 지금 모델에 맞게</div><h2 class="up">예전 모델에 맞춰 둔 습관을 지금 모델에 맞게 바꾸세요</h2><p class="lead up">예전 모델 때 쓰던 설정과 말버릇이 지금은 오히려 방해가 된대요. 이번 주에 나온 것들을 '예전 습관'과 '바꾼 방법'으로 나눠 봤어요.</p><p class="lead up" style=margin-top:10px>카드를 하나씩 눌러도 뒤집히고, 위 버튼으로 한꺼번에 뒤집을 수도 있어요.</p><button class="open up" data-sheet="s04">프롬프트 <em>3</em></button></div><div class="right" style="grid-template-rows:minmax(0,1fr)"><div class="card up"><div class="t">예전 습관과 바꾼 방법 <small>카드를 누르거나 위 버튼으로 뒤집어 보세요</small></div><div class="bd top"><div class="seg a" data-seg="t04p0" style="margin-bottom:14px"><button>예전 습관</button><button>바꾼 방법</button></div><div class="fgrid" id="t04p0"><div class="fc"><div class="in"><div class="f"><div class="k">권한  |  예전 습관</div><p>명령마다 확인 창을 일일이 눌러요.</p><div class="hint">누르면 뒤집혀요</div></div><div class="b"><div class="k">권한  |  바꾼 방법</div><p>자동 모드로 바꿔요(Shift+Tab). 평소 작업까지 막히면 /auto-mode setup 으로 가르쳐요.</p><div class=why>앤트로픽 시험에서 위험한 명령의 89%를 막았대요.</div></div></div></div><div class="fc"><div class="in"><div class="f"><div class="k">틀렸을 때  |  예전 습관</div><p>같은 대화에서 계속 고쳐 달라고 해요.</p><div class="hint">누르면 뒤집혀요</div></div><div class="b"><div class="k">틀렸을 때  |  바꾼 방법</div><p>두 번 고쳐도 틀리면 /clear 로 새로 시작하거나 되감아요. 실수는 스킬과 지시에 반영해요.</p></div></div></div><div class="fc"><div class="in"><div class="f"><div class="k">금지 사항  |  예전 습관</div><p>'절대 지우지 마'처럼 세게 써요.</p><div class="hint">누르면 뒤집혀요</div></div><div class="b"><div class="k">금지 사항  |  바꾼 방법</div><p>'지우기 전에 물어봐'처럼 이유나 대안을 줘요. 정말 안 되는 일은 권한 설정으로 막아요.</p></div></div></div><div class="fc"><div class="in"><div class="f"><div class="k">CLAUDE.md  |  예전 습관</div><p>폴더 설명을 길게 적어 둬요.</p><div class="hint">누르면 뒤집혀요</div></div><div class="b"><div class="k">CLAUDE.md  |  바꾼 방법</div><p>자료가 어디 있는지 길 안내만 짧게 적어요. /doctor prompt audit 으로 옛 모델용 습관을 찾아 빼요.</p></div></div></div><div class="fc"><div class="in"><div class="f"><div class="k">노력(effort)  |  예전 습관</div><p>무조건 가장 높게 둬요.</p><div class="hint">누르면 뒤집혀요</div></div><div class="b"><div class="k">노력(effort)  |  바꾼 방법</div><p>중간에서 시작해요. 메일, 파일 정리, 문서, 슬라이드는 높은 노력이 필요 없어요.</p><div class=why>너무 높으면 지나치게 생각해 결과가 나빠지고 사용량도 빨리 줄었대요.</div></div></div></div><div class="fc"><div class="in"><div class="f"><div class="k">지시와 실제가 다를 때  |  예전 습관</div><p>옛날 지시를 그대로 둬요.</p><div class="hint">누르면 뒤집혀요</div></div><div class="b"><div class="k">지시와 실제가 다를 때  |  바꾼 방법</div><p>'지시와 기존 코드가 다르면 코드를 따르고, 다르다고 알려 줘'를 한 줄 넣어요.</p><div class=why>80번 중 79번은 다르다는 걸 알아채고도 옛 지시를 따랐다는 연구가 있대요.</div></div></div></div><div class="fc"><div class="in"><div class="f"><div class="k">설치 안내  |  예전 습관</div><p>설치하라는 안내를 받으면 내가 따라 해요.</p><div class="hint">누르면 뒤집혀요</div></div><div class="b"><div class="k">설치 안내  |  바꾼 방법</div><p>'아니, 네가 해'라고 맡겨요.</p></div></div></div><div class="fc"><div class="in"><div class="f"><div class="k">완성의 기준  |  예전 습관</div><p>'만들어 줘'만 말해요.</p><div class="hint">누르면 뒤집혀요</div></div><div class="b"><div class="k">완성의 기준  |  바꾼 방법</div><p>빈 화면일 때, 오류 났을 때, 저장할 때까지 '완성'이 무엇인지 적어 줘요.</p></div></div></div></div></div></div></div></section><section class="scr topic" data-name="05 반복 업무를 명령으로"><div class="left"><div class="k up">05  반복 업무를 명령과 앱으로</div><h2 class="up">매주 하는 일은 명령으로, 사던 작은 앱은 직접 만드세요</h2><p class="lead up">클로드를 채팅창처럼만 쓰지 말고, 매주 반복하는 표 작업이나 파일 찾기를 클로드 코드로 만든 도구와 명령으로 바꾸는 사례가 많았어요.</p><p class="lead up" style=margin-top:10px>돈 주고 사던 한 가지 기능짜리 앱도 말로 만들어 내 컴퓨터에 설치해요(다음 화면).</p><button class="open up" data-sheet="s05">프롬프트 <em>3</em></button></div><div class="right"><div class="card up"><div class="t">걸리던 시간 <small>써 본 사람들의 사례</small></div><div class="bd "><div class="bars"><div class="g"><b>3인 대행사, 고객 13곳 주간 보고</b><div class="r"><i class=pre style="width:72%"></i><span>전 4시간</span></div><div class="r"><i style="width:13.5%"></i><span>후 45분</span></div></div><div class="g"><b>바비큐 식당, 매주 하던 일</b><div class="r"><i class=pre style="width:72%"></i><span>전 30시간</span></div><div class="r"><i style="width:4.8%"></i><span>후 2시간</span></div></div><div class="hint">사례마다 '전'을 같은 길이로 놓고 비교했어요. 바비큐 식당은 컨설팅 도움을 받아 만든 사례예요.</div></div></div></div><div class="card up"><div class="t">바로 써 볼 것 <small>눌러서 자세히</small></div><div class="bd "><div class="chips c4" data-pick="t05p1"><button class="chip on" data-x="고객별 데이터를 가져와 주간 보고를 쓰는 명령을 만들어 두거나, 팀이 같이 쓰는 작은 앱으로 만들어요.">매주 하는 표 작업을 명령 하나로</button><button class="chip" data-x="보고서, 설명서, 대시보드를 브라우저로 여는 파일 하나로 받아요. 받는 사람이 Word로 고쳐야 하면 그때만 Word로.">결과물은 HTML 파일로 받기</button><button class="chip" data-x="사진 2,000장, 영상 1,000개에 설명을 붙인 목록을 약 2시간 만에 만들었대요. 처음엔 20개로 먼저 시험해 보세요.">쌓인 파일에 설명 목록 붙이기</button><button class="chip" data-x="팟캐스트 83편(약 40시간)을 정리본 하나로 만든 사례가 나왔어요. 업무라면 영업 통화 녹취에서 자주 나온 반론과 답을 정리하는 데 써요.">녹음을 정리본으로</button><button class="chip" data-x="최근 200개 세션을 보고서로 보여 줘요. 막힌 항목마다 CLAUDE.md 한 줄이나 새 스킬로 바꿔 같은 실수를 줄여요. /usage 로는 어떤 스킬과 커넥터가 한도를 쓰는지 봐요.">/insights 로 자주 막히는 곳 찾기</button><button class="chip" data-x="밤새 큰 일을 돌릴 땐 /output-style 에서 proactive 를 골라 멈춰 묻지 않게 하되, 고객에게 나가는 것과 가격 관련은 멈추도록 적어 둬요. '한도가 풀리면 자동으로 이어 하기'를 켜 두면 한도가 찼다가 풀리는 시각에 이어서 돌아가요.">오래 맡길 땐 멈출 곳만 정해 두기</button><button class="chip" data-x="맞는 폴더와 프롬프트가 입력된 채 클로드 코드를 여는 링크(SOP 딥링크)로 동료에게 넘겨요.">인수인계는 링크 하나로</button></div><div class="expl" id="t05p1"></div></div></div></div></section><section class="scr topic" data-name="05 작은 앱 만들기"><div class="left"><div class="k up">05  반복 업무를 명령과 앱으로 (이어서)</div><h2 class="up">사던 작은 앱은 말로 만들어 설치하세요</h2><p class="lead up">예로 나온 건 메뉴바에서 오늘 번 돈이 올라가는 월급 카운터예요. 말로 설명하고 '앱으로 설치하자'까지 약 3분이 걸렸대요.</p><p class="lead up" style=margin-top:10px>설치한 앱은 알림, 메뉴바 항목, 연결해 둔 커넥터를 쓸 수 있어요.</p></div><div class="right" style="grid-template-rows:minmax(0,1.15fr) auto"><div class="card up"><div class="t">작은 앱 만들어 설치하기 <small>단계를 누르면 설명이 바뀌어요</small></div><div class="bd top"><div class="rail" data-det="t05mp0d" style="grid-template-columns:repeat(3,1fr)"><button class="stp on"><span class="dot">1</span><b>말로 요청</b><span>코드 탭 새 세션에서</span></button><button class="stp"><span class="dot">2</span><b>앱으로 설치</b><span>'앱으로 설치하자'</span></button><button class="stp ok"><span class="dot">3</span><b>권한 허용</b><span>필요한 것만</span><span class=tag>확인받기</span></button></div><div class="sdet" id="t05mp0d"><div class=on><p>원하는 기능과 입력 칸을 말로 설명해요. 월급 카운터는 월급과 출퇴근 시각 칸을 넣었어요.</p><div class="q"><div class="l">이렇게 말해요<button class="copy">복사</button></div><div class="t">메뉴바에서 오늘 번 돈이 1초마다 올라가는 월급 카운터 앱을 만들어 줘. 월급과 출퇴근 시각을 넣는 칸도 만들어 줘.</div></div></div><div><p>아티팩트로 뜨면 왼쪽 위 앱 이름 메뉴에서 '앱으로 설치'를 눌러요.</p></div><div><p>메뉴바 항목 권한을 허용하면 창을 닫아도 숫자가 계속 올라가요. 끄려면 독에서 종료해요. 커넥터를 쓰는 앱은 설치할 때 묻는 창에서 허용해요.</p></div></div></div></div><div class="card up"><div class="t">알아 둘 것</div><div class="bd top"><div class="list2"><div><b>어디서 되나</b><span>맥, 윈도우 데스크톱에서만 설치돼요. 휴대폰과 웹에는 설치 안 돼요. 무료 요금제에서도 된대요.</span></div><div><b>할 수 있는 것</b><span>설치한 앱은 알림, 메뉴바 항목, 연결해 둔 커넥터를 쓸 수 있어요.</span></div><div><b>남에게 만들어 줄 때</b><span>다른 사람이 만든 앱은 내 파일을 읽고 고치는 권한을 대체로 못 받아요. 파일을 다루는 앱은 쓸 사람 계정에서 만들어야 해요.</span></div></div></div></div></div></section><section class="scr topic" data-name="06 쓰기 전에 점검"><div class="left"><div class="k up">06  쓸 때 조심할 것</div><h2 class="up">쓰기 전에 이것만 점검하세요</h2><p class="lead up">맡기는 일이 커질수록 권한, 사용량, 남이 만든 것을 들일 때가 문제가 돼요. 이번 주에 나온 주의점을 점검표로 모았어요. 해당되는 걸 눌러 체크해 보세요.</p><div class="lrows up"><div class="h">의견이 갈린 것</div><div class="rows" data-pick="t06s0"><button class="row on" data-x="묻지 않고 실행하는 설정은 켜지 말고 새 폴더에서 시작하라는 의견이에요.">자동 승인은 끄기<i></i></button><button class="row" data-x="위험한 명령은 대부분 막아 주니 켜고, 정말 안 되는 일만 따로 막으라는 의견이에요.">자동 모드는 켜기<i></i></button><button class="row" data-x="처음 써 보는 일이나 중요한 파일이 있는 폴더에선 끄고, 익숙한 반복 작업에서만 켜는 식으로 나눠 쓰면 돼요.">제 생각엔<i></i></button></div><div class="expl" id="t06s0"></div></div></div><div class="right" style="grid-template-rows:minmax(0,1fr)"><div class="card up"><div class="t">점검표 <small>해당되는 걸 눌러 보세요</small></div><div class="bd top"><div class="chk" data-bar="t06p0b" data-txt="t06p0t"><label><input type="checkbox"><div><b>비밀번호와 고객 정보는 어떤 AI에도 넣지 않기</b><span>여러 AI를 연결할수록 더 조심해요. 안티그래비티는 설정에서 데이터 제공을 끄라고 해요.</span></div></label><label><input type="checkbox"><div><b>중요한 파일이 없는 새 폴더에서 시작하기</b><span>처음 연결하거나 오래 맡길 땐 빈 작업 폴더에서요.</span></div></label><label><input type="checkbox"><div><b>남이 만든 스킬은 깔기 전에 읽혀 보기</b><span>클로드에게 스킬을 읽혀 숨은 지시와 외부 주소가 있는지 확인해요. scripts 폴더가 있는 스킬은 특히 점검해요.</span></div></label><label><input type="checkbox"><div><b>공유받은 앱은 만든 사람을 믿을 때만 권한 허용</b><span>앤트로픽은 설치 전에 앱을 검사하지 않아요. 권한은 그 앱에 꼭 필요한 것만.</span></div></label><label><input type="checkbox"><div><b>앱과 채팅이 한도를 나눠 쓴다는 것 알기</b><span>앱 안에서 클로드가 일할 때마다 요금제 사용량이 나가요. 이미지 서비스 크레딧은 따로 빠져요.</span></div></label><label><input type="checkbox"><div><b>할 수 있는 일은 언젠가 한다고 보기</b><span>자동 모드도 위험한 명령의 10% 정도는 놓쳐요. 정말 안 되는 일은 거부 규칙이나 권한으로 막아요. 예: 메일은 초안만 쓰고 보내지는 못하게.</span></div></label><label><input type="checkbox"><div><b>긴 대화는 오래 묵혔다 이어 쓰지 않기</b><span>쉬었다가 긴 대화를 다시 쓰면 앞 내용을 처음부터 다시 읽느라 비용이 커져요. API 가격 기준으로 식은 뒤 다시 읽으면 약 3.50달러, 바로 이어 쓰면 8센트래요.</span></div></label></div><div class="pbar"><i id="t06p0b"></i></div><div class="ptxt" id="t06p0t"></div></div></div></div></section><section class="scr endscr" data-name="끝"><h2 class="up">다음 주 목요일에 또 보내 드릴게요.</h2><p class="up">이번 주 여섯 가지 중 하나만 골라 이번 주에 써 보세요.</p><button class="go up" data-go="1">목차로</button></section>
+<div class="bar">
+  <div class="nav"><button data-step="-1" aria-label="이전"><i></i></button><button data-step="1" aria-label="다음"><i></i></button></div>
+  <div class="dots" id="dots"></div>
+  <span id="where"></span>
+  <div class="where"><button data-go="1">목차</button></div>
+</div>
+<div class="dim" id="dim"></div>
+<div class="sheet" id="s01"><div class="h"><b>01  프롬프트</b><button class="close">닫기</button></div><div class="qs"><div class="q"><div class="l">직원 설치할 때<button class="copy">복사</button></div><div class="t">이 맥에는 코덱스와 안티그래비티 CLI가 아직 없어. 공식 설치 방법을 먼저 보여 주고, 내가 ㄱㄱ 하면 설치해 줘. 로그인은 내가 직접 할게.</div></div><div class="q"><div class="l">연결 확인할 때<button class="copy">복사</button></div><div class="t">코덱스와 안티그래비티에게 각각 '안녕' 한 마디만 시키고 받은 답을 그대로 보여 줘. 로그인이 필요하다고 나오면 어디서 하는지만 알려 줘.</div></div><div class="q"><div class="l">초안과 검사를 나눠 맡기기<button class="copy">복사</button></div><div class="t">~/클로드코드/업무/기타/AI팀 폴더를 만들어. 이 공문 요약 초안은 제미나이에게, 원문과 숫자 대조는 코덱스에게 그 폴더 안에서만 시키고, 최종 정리본은 네가 만들어.</div></div><div class="q"><div class="l">관리자로 굴릴 때<button class="copy">복사</button></div><div class="t">너는 이 일의 관리자야. 직접 만들지 말고 하위 에이전트를 띄워 나눠 맡긴 뒤, 돌아온 결과를 검증해서 보고해. 단계가 바뀔 때마다 한 줄씩 알려 줘.</div></div></div></div><div class="sheet" id="s02"><div class="h"><b>02  프롬프트 (새 창에 붙여 넣기)</b><button class="close">닫기</button></div><div class="qs"><div class="q"><div class="l">정리본 검토<button class="copy">복사</button></div><div class="t">새 대화야. 이 정리본을 처음 보는 까다로운 검토자로 읽어. 원본과 수치, 날짜, 업체명이 다른 곳, 원문에 없는데 채운 곳을 찾아. 고치지 말고 지적만 하고, 통과인지 고침인지 한 단어로 끝내.</div></div><div class="q"><div class="l">엑셀 마무리<button class="copy">복사</button></div><div class="t">완료라고 하기 전에 정리본 엑셀을 직접 열어 합계와 행 수가 원본 시트와 맞는지 확인해. 합계, 행 수, 원본 출처를 같이 보여 줘.</div></div></div></div><div class="sheet" id="s03"><div class="h"><b>03  프롬프트 (단계마다)</b><button class="close">닫기</button></div><div class="qs"><div class="q"><div class="l">목차부터<button class="copy">복사</button></div><div class="t">이 자료로 보고 장표를 만들 거야. report-deck-html 스킬로 목차와 첫 장만 먼저 만들어 VS Code 에 띄워 줘. 내가 ㄱㄱ 하기 전엔 다음 장으로 넘어가지 마.</div></div><div class="q"><div class="l">한 장씩<button class="copy">복사</button></div><div class="t">승인한 목차대로 한 장씩 만들어. 장마다 PNG 로 찍어 글이 넘치거나 겹친 곳이 없는지 보고 다음 장으로 넘어가.</div></div><div class="q"><div class="l">따로 검증<button class="copy">복사</button></div><div class="t">다 만들었으면 장표를 만들지 않은 새 하위 에이전트에게 원본 자료와 장표 숫자를 대조시켜. 다른 곳만 목록으로 받아 와.</div></div><div class="q"><div class="l">고칠 때<button class="copy">복사</button></div><div class="t">지적받은 장만 고쳐. 다른 장은 건드리지 말고, 고치기 전 파일은 .bak_날짜 로 남겨.</div></div><div class="q"><div class="l">보낼 때<button class="copy">복사</button></div><div class="t">최종본을 PDF 하나로 뽑아 텔레그램으로 보내 줘.</div></div></div></div><div class="sheet" id="s04"><div class="h"><b>04  프롬프트</b><button class="close">닫기</button></div><div class="qs"><div class="q"><div class="l">시키기 전에 질문 받기<button class="copy">복사</button></div><div class="t">시작하기 전에 95% 확신할 때까지 나에게 질문해. 어느 폴더 일인지도 같이 확인해.</div></div><div class="q"><div class="l">놓친 걸 규칙으로 남기기<button class="copy">복사</button></div><div class="t">이걸 왜 놓쳤는지 말해 줘. 다음엔 안 놓치게 이 폴더 CLAUDE.md 에 한 줄로 적어 둬.</div></div><div class="q"><div class="l">세션을 넘길 때<button class="copy">복사</button></div><div class="t">대화가 길어졌어. 지금까지 한 일, 정한 것, 다음 할 일, 관련 파일 경로를 인수인계 요약으로 정리해 줘. 새 대화 첫 메시지로 붙여 넣을 거야.</div></div></div></div><div class="sheet" id="s05"><div class="h"><b>05  프롬프트</b><button class="close">닫기</button></div><div class="qs"><div class="q"><div class="l">맥이 느릴 때 점검<button class="copy">복사</button></div><div class="t">맥이 느리고 뜨거워. 실행 중인 것 중 전력을 많이 쓰는 것과 있으면 안 되는 것을 알려 줘. 텔레그램 봇은 그대로 두고, 내가 말하기 전엔 아무것도 끄지 마.</div></div><div class="q"><div class="l">매주 하는 일을 스킬로<button class="copy">복사</button></div><div class="t">방금 같이 한 순서를 스킬로 만들어 줘. 다음 주부터는 파일만 넣고 이름으로 부르게.</div></div><div class="q"><div class="l">작은 앱 만들기<button class="copy">복사</button></div><div class="t">메뉴바에서 오늘 번 돈이 1초마다 올라가는 월급 카운터 앱을 만들어 줘. 월급과 출퇴근 시각을 넣는 칸도 만들어 줘.</div></div></div></div>
+<div class="toast" id="toast">복사했어요</div>
+</div></div>
+<script>
+const stage=document.getElementById('stage'),scrs=[...document.querySelectorAll('.scr')],dots=document.getElementById('dots'),where=document.getElementById('where');
+let cur=0,busy=false;
+scrs.forEach((s,i)=>{const d=document.createElement('button');d.dataset.go=i;dots.appendChild(d)});
+function fit(){const s=Math.min(innerWidth/1280,innerHeight/720);stage.style.transform=`scale(${s})`}
+addEventListener('resize',fit);fit();
+function show(n,dir){n=Math.max(0,Math.min(scrs.length-1,n));if(n===cur&&scrs[n].classList.contains('cur'))return;
+  stage.classList.toggle('back',(dir??(n-cur))<0);
+  const old=scrs[cur];old.classList.remove('cur');old.classList.add('out');setTimeout(()=>old.classList.remove('out'),600);
+  cur=n;scrs[n].classList.add('cur');
+  [...dots.children].forEach((d,i)=>d.classList.toggle('on',i===n));
+  where.textContent=scrs[n].dataset.name+'   '+(n+1)+' / '+scrs.length;
+  document.querySelector('.bar').style.display=n===0?'none':'flex';
+  closeSheet();
+  scrs[n].querySelectorAll('.up').forEach(e=>{e.style.animation='none';e.offsetHeight;e.style.animation=''})}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)return show(+g.dataset.go);
+  const st=e.target.closest('[data-step]');if(st)return show(cur+ +st.dataset.step,+st.dataset.step)});
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' ')show(cur+1,1);if(e.key==='ArrowLeft')show(cur-1,-1);if(e.key==='Escape')closeSheet()});
+/* 문장 서랍 */
+const dim=document.getElementById('dim');
+function closeSheet(){document.querySelectorAll('.sheet.on').forEach(s=>s.classList.remove('on'));dim.classList.remove('on')}
+document.addEventListener('click',e=>{const o=e.target.closest('[data-sheet]');if(o){document.getElementById(o.dataset.sheet).classList.add('on');dim.classList.add('on')}
+  if(e.target.closest('.close')||e.target===dim)closeSheet()});
+const toast=document.getElementById('toast');
+document.addEventListener('click',e=>{const b=e.target.closest('.copy');if(!b)return;const t=b.closest('.q').querySelector('.t').innerText;
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()});
+  b.classList.add('ok');b.textContent='복사했어요';setTimeout(()=>{b.classList.remove('ok');b.textContent='복사'},1400);
+  toast.classList.add('on');setTimeout(()=>toast.classList.remove('on'),1200)});
+
+/* 선택 칸 공통: data-pick 그룹 안의 버튼을 누르면 .on 이 옮겨 가고, data-x 설명이 data-target 에 바뀌어 나옴 */
+function swapExpl(box,html){const p=document.createElement('p');p.innerHTML=html;[...box.children].forEach(c=>{c.classList.remove('on');setTimeout(()=>c.remove(),400)});box.appendChild(p);requestAnimationFrame(()=>requestAnimationFrame(()=>p.classList.add('on')))}
+document.querySelectorAll('[data-pick]').forEach(g=>{const box=document.getElementById(g.dataset.pick);const first=g.querySelector('.on');if(first&&box)swapExpl(box,first.dataset.x);
+  g.addEventListener('click',e=>{const c=e.target.closest('[data-x]');if(!c)return;g.querySelectorAll('[data-x]').forEach(x=>x.classList.toggle('on',x===c));swapExpl(box,c.dataset.x)})});
+/* 단계 레일: 누르면 아래 상세(.sdet > div) 가 바뀜 */
+document.querySelectorAll('.rail').forEach(r=>{const det=document.getElementById(r.dataset.det);r.addEventListener('click',e=>{const s=e.target.closest('.stp');if(!s)return;
+  const i=[...r.children].indexOf(s);r.querySelectorAll('.stp').forEach((x,j)=>x.classList.toggle('on',j===i));[...det.children].forEach((d,j)=>d.classList.toggle('on',j===i))})});
+/* 세그먼트 전환(data-seg): 눌린 쪽 index 를 data-show 대상의 자식에 .on 으로 */
+document.querySelectorAll('.seg[data-seg]').forEach(seg=>{seg.addEventListener('click',e=>{const i=[...seg.children].indexOf(e.target.closest('button'));if(i<0)return;
+  seg.className='seg '+(i?'b':'a')+(seg.dataset.seg?' ':'');seg.dataset.seg.split(',').forEach(id=>{const el=document.getElementById(id);if(!el)return;
+    if(el.classList.contains('fgrid')){el.querySelectorAll('.fc').forEach(f=>f.classList.toggle('on',!!i));return}
+    [...el.children].forEach((c,j)=>c.classList.toggle('on',j===i))});
+  if(seg.dataset.know){const k=document.getElementById(seg.dataset.know),st=k.dataset.states.split('|')[i];[...k.children].forEach((c,j)=>c.classList.toggle('off',st[j]==='0'))}})});
+document.querySelectorAll('.fc').forEach(f=>f.addEventListener('click',()=>f.classList.toggle('on')));
+/* 점검표 */
+document.querySelectorAll('.chk').forEach(c=>{const bar=document.getElementById(c.dataset.bar),txt=document.getElementById(c.dataset.txt),bs=[...c.querySelectorAll('input')];
+  const f=()=>{const n=bs.filter(b=>b.checked).length;bar.style.width=(n/bs.length*100)+'%';txt.textContent=bs.length+'개 중 '+n+'개 확인했어요.'};bs.forEach(b=>b.addEventListener('change',f));f()});
+show(0,1);
+</script>
+</body>
+</html>
