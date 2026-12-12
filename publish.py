@@ -2,9 +2,11 @@
 """클로드 주간 활용법을 웹 사이트 저장소에 올리고 연혁(index.html)을 다시 만든다.
 쓰는 법: python3 publish.py <내용파일.py> <PC.html> <폰.html> <YYYY-MM-DD>   (마지막에 git 커밋·푸시까지)
          python3 publish.py --rebuild                                        (index 만 다시 만들고 푸시)
+         어느 쪽이든 --no-push 를 붙이면 파일만 만들고 git 커밋·푸시는 하지 않는다(나중에 --rebuild 로 올리면 됨)
 폴더: weeks/YYYY-MM-DD/pc.html, phone.html / weeks.json(연혁) / index.html(앱 첫 화면: 이번 주 + 지난 호, 읽음 표시) / manifest.webmanifest, sw.js, icon-*.png(홈 화면 설치, 오프라인) / latest/ (최신 주로 이동)"""
 import sys, os, json, shutil, subprocess, importlib.util, re, datetime
 HERE=os.path.dirname(os.path.abspath(__file__))
+NOPUSH='--no-push' in sys.argv; sys.argv=[a for a in sys.argv if a!='--no-push']
 ARGS=[os.path.abspath(x) if i<3 else x for i,x in enumerate(sys.argv[1:5])] if len(sys.argv)>4 else sys.argv[1:5]; os.chdir(HERE)
 WJ='weeks.json'
 def load(): return json.load(open(WJ,encoding='utf-8')) if os.path.exists(WJ) else []
@@ -51,10 +53,10 @@ main{max-width:640px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top))
 a{color:inherit;text-decoration:none}
 .bk{position:relative;display:flex;flex-direction:column;background:#f5f5f7;border-radius:16px;padding:16px 16px 14px;aspect-ratio:1/1;transition:transform .15s}
 .bk:active{transform:scale(.97)}
-.bk .no{font-size:12px;color:#86868b;font-weight:600;letter-spacing:.2px}
+.bk .no{font-size:14px;line-height:1.4;color:#86868b;font-weight:600;letter-spacing:.2px}
 .bk .tt{margin-top:8px;font-size:18px;line-height:1.3;font-weight:700;letter-spacing:-.4px;word-break:keep-all}
-.bk .dt{margin-top:auto;font-size:12px;color:#86868b;font-weight:500}
-.bk .new,.bk .done{position:absolute;right:12px;top:12px;font-style:normal;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px}
+.bk .dt{margin-top:auto;padding-top:6px;display:flex;flex-wrap:wrap;gap:0 8px;font-size:14px;line-height:1.4;color:#86868b;font-weight:500}
+.bk .new,.bk .done{position:absolute;right:12px;top:13px;font-style:normal;font-size:14px;line-height:1.4;font-weight:700;border-radius:999px;padding:1px 9px}
 .bk .new{background:#1d1d1f;color:#fff}.bk .done{display:none;background:#fff;color:#86868b}
 .bk.read .new{display:none}.bk.read .done{display:inline}.bk.read .tt{color:#6e6e73}
 .pcl{display:none;margin-top:8px;color:#0066cc;font-size:14px;font-weight:600}
@@ -64,7 +66,7 @@ h3{font-size:14px;color:#6e6e73;font-weight:600;margin-top:34px;padding-bottom:1
 .shelf{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:22px}
 @media(min-width:601px){.shelf{grid-template-columns:repeat(3,1fr)}}
 .empty{padding:18px 0;color:#86868b;font-size:15px}
-.foot{margin-top:30px;font-size:13px;color:#86868b;line-height:1.5}
+.foot{margin-top:30px;font-size:14px;color:#86868b;line-height:1.5}
 .foot b{color:#1d1d1f;font-weight:600}
 </style></head><body><main>
 <div class="top"><div><div class="k">매주 목요일 업데이트</div><h1>클로드 주간 활용법</h1></div><div class="cnt">__CNT__호</div></div>
@@ -76,8 +78,8 @@ __HERO__
 (function(){try{document.querySelectorAll('[data-date]').forEach(function(a){if(localStorage.getItem('read:'+a.dataset.date))a.classList.add('read')})}catch(e){}
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(function(){});
 var ios=/iPhone|iPad/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone,f=document.getElementById('foot');
-if(standalone)f.innerHTML='읽은 호는 '읽음'으로 표시됩니다(이 기기에만 저장). 새 호는 목요일 아침에 올라옵니다.';
-else if(ios)f.innerHTML='읽은 호는 '읽음'으로 표시됩니다(이 기기에만 저장). 사파리 <b>공유 버튼 → 홈 화면에 추가</b>를 누르면 앱처럼 쓸 수 있습니다.';})();
+if(standalone)f.innerHTML="읽은 호는 '읽음'으로 표시됩니다(이 기기에만 저장). 새 호는 목요일 아침에 올라옵니다.";
+else if(ios)f.innerHTML="읽은 호는 '읽음'으로 표시됩니다(이 기기에만 저장). 사파리 <b>공유 버튼 → 홈 화면에 추가</b>를 누르면 앱처럼 쓸 수 있습니다.";})();
 </script></body></html>
 """
 
@@ -95,7 +97,7 @@ def build(weeks):
     n=len(weeks)
     def cover(w,i,big=False):
         no=n-i
-        return ('<a class="bk%s" href="weeks/%s/phone.html" data-date="%s"><span class="no">No.%d</span><span class="tt">%s</span><span class="dt">%s  |  %s</span><em class="new">NEW</em><em class="done">읽음</em></a>\n'
+        return ('<a class="bk%s" href="weeks/%s/phone.html" data-date="%s"><span class="no">No.%d</span><span class="tt">%s</span><span class="dt"><span>%s</span><span>%s</span></span><em class="new">NEW</em><em class="done">읽음</em></a>\n'
                 %(' big' if big else '',w['date'],w['date'],no,w['title'],w['date'].replace('-','.'),w['week']))
     hero='<a class="pcl" href="weeks/%s/pc.html">이번 주 호를 컴퓨터용 장표로 보기</a>'%weeks[0]['date'] if weeks else ''
     rows=''.join(cover(w,i) for i,w in enumerate(weeks))
@@ -103,10 +105,14 @@ def build(weeks):
     open('index.html','w',encoding='utf-8').write(html)
     if weeks:
         d=weeks[0]['date']; os.makedirs('latest',exist_ok=True)
-        open('latest/index.html','w',encoding='utf-8').write('<!doctype html><meta charset="utf-8"><script>location.replace((matchMedia("(max-width:600px)").matches?"../weeks/%s/phone.html":"../weeks/%s/pc.html"))</script><a href="../weeks/%s/phone.html">폰</a> <a href="../weeks/%s/pc.html">컴퓨터</a>'%(d,d,d,d))
+        # viewport 가 없으면 폰이 화면 폭을 980px 로 알려 줘서 컴퓨터용으로 가 버린다. 폭 600 이하이거나 폰(가로로 눕힌 폰 포함)이면 폰용으로
+        open('latest/index.html','w',encoding='utf-8').write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>클로드 주간 활용법</title>'
+            '<script>(function(){var m=matchMedia("(max-width:600px)").matches||Math.min(screen.width,screen.height)<=600||/iPhone|iPod|Android.+Mobile/.test(navigator.userAgent);location.replace("../weeks/%s/"+(m?"phone.html":"pc.html"))})()</script></head>'
+            '<body style="font:17px/1.6 -apple-system,sans-serif;padding:24px"><a href="../weeks/%s/phone.html">폰으로 보기</a><br><a href="../weeks/%s/pc.html">컴퓨터로 보기</a></body></html>'%(d,d,d))
     open('.nojekyll','w').close()
 
 def push(msg):
+    if NOPUSH: print('--no-push: 파일만 만들고 git 은 건드리지 않음'); return
     subprocess.run(['git','add','-A'],check=True)
     if subprocess.run(['git','diff','--cached','--quiet']).returncode==0: print('바뀐 것 없음'); return
     subprocess.run(['git','commit','-q','-m',msg],check=True); subprocess.run(['git','push','-q'],check=True); print('푸시함:',msg)
