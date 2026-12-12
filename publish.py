@@ -46,24 +46,26 @@ main{max-width:640px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top))
 .k{font-size:14px;color:#6e6e73;font-weight:600}h1{font-size:28px;line-height:1.25;letter-spacing:-.7px;margin-top:4px}
 .cnt{font-size:14px;color:#86868b}
 a{color:inherit;text-decoration:none}
-.hero{display:block;margin-top:22px;background:#1d1d1f;color:#f5f5f7;border-radius:22px;padding:22px 22px 20px;transition:transform .15s}
+.hero{display:block;margin-top:20px;background:#1d1d1f;color:#f5f5f7;border-radius:20px;padding:20px 22px 20px;transition:transform .15s}
 .hero .d{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#a1a1a6;font-weight:600}
 .hero .new{font-style:normal;background:#fff;color:#1d1d1f;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}
 .hero.read .new{display:none}
-.hero h2{font-size:26px;line-height:1.25;letter-spacing:-.6px;margin-top:10px}
+.hero h2{font-size:24px;line-height:1.25;letter-spacing:-.6px;margin-top:10px}
 .hero ol{margin:14px 0 0 20px;color:#d2d2d7;font-size:15px;line-height:1.5}.hero li{margin:4px 0}
-.hero .go{margin-top:18px;display:inline-flex;align-items:center;gap:8px;background:#fff;color:#1d1d1f;border-radius:999px;padding:10px 18px;font-weight:700;font-size:15px}
+.hero .go{margin-top:16px;display:inline-flex;align-items:center;gap:8px;background:#fff;color:#1d1d1f;border-radius:999px;padding:10px 18px;font-weight:700;font-size:15px}
 .hero .go i{width:7px;height:7px;border-right:2px solid #1d1d1f;border-top:2px solid #1d1d1f;transform:rotate(45deg)}
 .hero:active{transform:scale(.985)}
 .pcl{display:none;margin-top:10px;text-align:center;color:#0066cc;font-size:15px;font-weight:600}
 @media(min-width:601px){.pcl{display:block}}
 h3{font-size:14px;color:#6e6e73;font-weight:600;margin-top:34px;padding-bottom:10px;border-bottom:1px solid #d2d2d7}
-.wk{display:block;padding:18px 0;border-bottom:1px solid #d2d2d7}
-.wk .d{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#86868b;font-weight:600}
-.dot{width:8px;height:8px;border-radius:50%;background:#0066cc;display:inline-block}
-.wk.read .dot{display:none}.wk.read h2{color:#6e6e73}
-.wk h2{font-size:19px;line-height:1.3;letter-spacing:-.4px;margin-top:4px;font-weight:600}
-.wk ol{display:none}
+.cnt{font-size:14px;color:#86868b}
+.mon{font-size:13px;color:#86868b;font-weight:600;margin-top:22px;padding-bottom:6px}
+.mon:first-child{margin-top:14px}
+.wk{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #e8e8ed;font-size:16px;line-height:1.4}
+.wk .dd{color:#86868b;font-size:14px;font-variant-numeric:tabular-nums;flex:none;width:44px}
+.wk .tt{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:#0066cc;flex:none}
+.wk.read .dot{visibility:hidden}.wk.read .tt{color:#6e6e73;font-weight:500}
 .wk:active{opacity:.6}
 .empty{padding:18px 0;color:#86868b;font-size:15px}
 .foot{margin-top:30px;font-size:13px;color:#86868b;line-height:1.5}
@@ -98,10 +100,14 @@ def build(weeks):
     hero=''
     if weeks:
         L=weeks[0]
-        hero=('<a class="hero" href="weeks/%s/phone.html" data-date="%s">\n <div class="d"><span>이번 주  |  %s</span><em class="new">NEW</em></div>\n <h2>%s</h2>\n <ol>%s</ol>\n <div class="go">읽기 <i></i></div>\n</a>\n<a class="pcl" href="weeks/%s/pc.html">컴퓨터로 보기(장표)</a>'
-              %(L['date'],L['date'],L['week'],L['title'],li(L),L['date']))
-    rows=''.join('<a class="wk" href="weeks/%s/phone.html" data-date="%s">\n <div class="d"><span>%s  |  %s</span><i class="dot" aria-label="안 읽음"></i></div>\n <h2>%s</h2>\n</a>\n'
-                 %(w['date'],w['date'],w['date'].replace('-','.'),w['week'],w['title']) for w in weeks[1:])
+        hero=('<a class="hero" href="weeks/%s/phone.html" data-date="%s">\n <div class="d"><span>%s  |  %s</span><em class="new">NEW</em></div>\n <h2>%s</h2>\n <div class="go">읽기 <i></i></div>\n</a>\n<a class="pcl" href="weeks/%s/pc.html">컴퓨터로 보기(장표)</a>'
+              %(L['date'],L['date'],L['date'].replace('-','.'),L['week'],L['title'],L['date']))
+    rows=''; mon=None
+    for w in weeks[1:]:
+        m=w['date'][:7]
+        if m!=mon: rows+='<div class="mon">%s년 %d월</div>'%(m[:4],int(m[5:])); mon=m
+        rows+=('<a class="wk" href="weeks/%s/phone.html" data-date="%s"><span class="dd">%s</span><span class="tt">%s</span><i class="dot" aria-label="안 읽음"></i></a>\n'
+               %(w['date'],w['date'],w['date'][5:].replace('-','.'),w['title']))
     html=HOME_TPL.replace('__CNT__',str(len(weeks))).replace('__HERO__',hero).replace('__ROWS__',rows or '<div class="empty">다음 주부터 여기에 쌓입니다.</div>')
     open('index.html','w',encoding='utf-8').write(html)
     if weeks:
