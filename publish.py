@@ -2,51 +2,113 @@
 """클로드 주간 활용법을 웹 사이트 저장소에 올리고 연혁(index.html)을 다시 만든다.
 쓰는 법: python3 publish.py <내용파일.py> <PC.html> <폰.html> <YYYY-MM-DD>   (마지막에 git 커밋·푸시까지)
          python3 publish.py --rebuild                                        (index 만 다시 만들고 푸시)
-폴더: weeks/YYYY-MM-DD/pc.html, phone.html / weeks.json(연혁) / index.html(목록) / latest/ (최신 주로 이동)"""
+폴더: weeks/YYYY-MM-DD/pc.html, phone.html / weeks.json(연혁) / index.html(앱 첫 화면: 이번 주 + 지난 호, 읽음 표시) / manifest.webmanifest, sw.js, icon-*.png(홈 화면 설치, 오프라인) / latest/ (최신 주로 이동)"""
 import sys, os, json, shutil, subprocess, importlib.util, re, datetime
 HERE=os.path.dirname(os.path.abspath(__file__))
 ARGS=[os.path.abspath(x) if i<3 else x for i,x in enumerate(sys.argv[1:5])] if len(sys.argv)>4 else sys.argv[1:5]; os.chdir(HERE)
 WJ='weeks.json'
 def load(): return json.load(open(WJ,encoding='utf-8')) if os.path.exists(WJ) else []
+def icons():
+    """앱 아이콘: 검은 둥근 네모에 흰 '주간'. Pretendard Bold 가 없으면 기본 글꼴"""
+    from PIL import Image, ImageDraw, ImageFont
+    import glob
+    fp=(glob.glob(os.path.expanduser('~')+'/**/pretendard/dist/public/static/alternative/Pretendard-Bold.ttf',recursive=True) or [None])[0]
+    for name,size,pad in (('icon-512.png',512,0),('icon-192.png',192,0),('apple-touch-icon.png',180,0),('icon-maskable-512.png',512,80)):
+        im=Image.new('RGBA',(size,size),(0,0,0,0)); dr=ImageDraw.Draw(im)
+        r=int(size*0.22) if pad==0 else 0
+        dr.rounded_rectangle((0,0,size-1,size-1),radius=r,fill=(29,29,31,255))
+        fs=int((size-pad*2)*0.34)
+        try: f=ImageFont.truetype(fp,fs)
+        except Exception: f=ImageFont.load_default()
+        t='주간'; bb=dr.textbbox((0,0),t,font=f); w,h=bb[2]-bb[0],bb[3]-bb[1]
+        dr.text(((size-w)/2-bb[0],(size-h)/2-bb[1]-size*0.02),t,font=f,fill=(255,255,255,255))
+        im.save(name)
+
+SW_TPL=r"""/* 클로드 주간 활용법: 한 번 연 페이지는 오프라인에서도 열리게. 같은 사이트 파일은 네트워크 우선, 글꼴은 캐시 우선 */
+const V='cw-__VER__';const PRE=['./','./index.html','./weeks.json','./manifest.webmanifest'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(PRE)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET')return;
+  if(u.origin===location.origin){e.respondWith(fetch(e.request).then(r=>{const cp=r.clone();caches.open(V).then(c=>c.put(e.request,cp));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('./'))))}
+  else if(/jsdelivr/.test(u.host)){e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(r=>{const cp=r.clone();caches.open(V).then(c=>c.put(e.request,cp));return r})))}});
+"""
+
+HOME_TPL=r"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light only"><meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="클로드 주간">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<title>클로드 주간 활용법</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:light only}*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#1d1d1f;background:#fff;-webkit-font-smoothing:antialiased;word-break:keep-all;font-size:17px;line-height:1.55;letter-spacing:-.2px}
+main{max-width:640px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 20px calc(60px + env(safe-area-inset-bottom))}
+.top{display:flex;justify-content:space-between;align-items:baseline}
+.k{font-size:14px;color:#6e6e73;font-weight:600}h1{font-size:28px;line-height:1.25;letter-spacing:-.7px;margin-top:4px}
+.cnt{font-size:14px;color:#86868b}
+a{color:inherit;text-decoration:none}
+.hero{display:block;margin-top:22px;background:#1d1d1f;color:#f5f5f7;border-radius:22px;padding:22px 22px 20px;transition:transform .15s}
+.hero .d{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#a1a1a6;font-weight:600}
+.hero .new{font-style:normal;background:#fff;color:#1d1d1f;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}
+.hero.read .new{display:none}
+.hero h2{font-size:26px;line-height:1.25;letter-spacing:-.6px;margin-top:10px}
+.hero ol{margin:14px 0 0 20px;color:#d2d2d7;font-size:15px;line-height:1.5}.hero li{margin:4px 0}
+.hero .go{margin-top:18px;display:inline-flex;align-items:center;gap:8px;background:#fff;color:#1d1d1f;border-radius:999px;padding:10px 18px;font-weight:700;font-size:15px}
+.hero .go i{width:7px;height:7px;border-right:2px solid #1d1d1f;border-top:2px solid #1d1d1f;transform:rotate(45deg)}
+.hero:active{transform:scale(.985)}
+.pcl{display:none;margin-top:10px;text-align:center;color:#0066cc;font-size:15px;font-weight:600}
+@media(min-width:601px){.pcl{display:block}}
+h3{font-size:14px;color:#6e6e73;font-weight:600;margin-top:34px;padding-bottom:10px;border-bottom:1px solid #d2d2d7}
+.wk{display:block;padding:18px 0;border-bottom:1px solid #d2d2d7}
+.wk .d{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#86868b;font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%;background:#0066cc;display:inline-block}
+.wk.read .dot{display:none}.wk.read h2{color:#6e6e73}
+.wk h2{font-size:19px;line-height:1.3;letter-spacing:-.4px;margin-top:4px;font-weight:600}
+.wk ol{display:none}
+.wk:active{opacity:.6}
+.empty{padding:18px 0;color:#86868b;font-size:15px}
+.foot{margin-top:30px;font-size:13px;color:#86868b;line-height:1.5}
+.foot b{color:#1d1d1f;font-weight:600}
+</style></head><body><main>
+<div class="top"><div><div class="k">매주 목요일 업데이트</div><h1>클로드 주간 활용법</h1></div><div class="cnt">__CNT__호</div></div>
+__HERO__
+<h3>지난 호</h3>
+__ROWS__
+<div class="foot" id="foot">읽은 호는 파란 점이 사라집니다(이 기기에만 저장). <b>홈 화면에 추가</b>하면 앱처럼 쓸 수 있습니다.</div>
+</main>
+<script>
+(function(){try{document.querySelectorAll('[data-date]').forEach(function(a){if(localStorage.getItem('read:'+a.dataset.date))a.classList.add('read')})}catch(e){}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(function(){});
+var ios=/iPhone|iPad/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone,f=document.getElementById('foot');
+if(standalone)f.innerHTML='읽은 호는 파란 점이 사라집니다(이 기기에만 저장). 새 호는 목요일 아침에 올라옵니다.';
+else if(ios)f.innerHTML='읽은 호는 파란 점이 사라집니다(이 기기에만 저장). 사파리 <b>공유 버튼 → 홈 화면에 추가</b>를 누르면 앱처럼 쓸 수 있습니다.';})();
+</script></body></html>
+"""
+
 def build(weeks):
     weeks=sorted(weeks,key=lambda w:w['date'],reverse=True)
     json.dump(weeks,open(WJ,'w',encoding='utf-8'),ensure_ascii=False,indent=1)
-    rows=''
-    for i,w in enumerate(weeks):
-        tops=''.join(f'<li>{t}</li>' for t in w['topics'])
-        rows+=f'''<section class="wk{' new' if i==0 else ''}">
- <div class="d">{w['date']}  |  {w['week']}{' <em>최신</em>' if i==0 else ''}</div>
- <h2>{w['title']}</h2>
- <ol>{tops}</ol>
- <div class="links"><a href="weeks/{w['date']}/phone.html">폰으로 보기</a><a href="weeks/{w['date']}/pc.html" class="pc">컴퓨터로 보기</a></div>
-</section>'''
-    html=f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>클로드 주간 활용법</title>
-<style>
-:root{{color-scheme:light only}}*{{box-sizing:border-box;margin:0;padding:0}}
-body{{font-family:-apple-system,"Apple SD Gothic Neo",Pretendard,"Noto Sans KR",sans-serif;color:#1d1d1f;background:#fff;-webkit-font-smoothing:antialiased;word-break:keep-all;font-size:17px;line-height:1.6}}
-main{{max-width:640px;margin:0 auto;padding:40px 20px 80px}}
-.k{{font-size:15px;color:#6e6e73;font-weight:600}}h1{{font-size:32px;line-height:1.25;letter-spacing:-.8px;margin-top:8px}}
-.intro{{color:#424245;margin-top:12px}}
-.wk{{border-top:1px solid #d2d2d7;padding:28px 0}}.wk:last-child{{border-bottom:1px solid #d2d2d7}}
-.wk .d{{font-size:14px;color:#86868b;font-weight:600}}.wk .d em{{font-style:normal;background:#1d1d1f;color:#fff;border-radius:4px;padding:1px 6px;font-size:12px;margin-left:6px;vertical-align:1px}}
-.wk h2{{font-size:24px;line-height:1.3;letter-spacing:-.5px;margin-top:6px}}
-.wk ol{{margin:12px 0 0 20px;color:#424245;font-size:16px}}.wk li{{margin:3px 0}}
-.links{{display:flex;gap:10px;margin-top:16px}}
-.links a{{flex:1;text-align:center;padding:12px;border-radius:12px;background:#1d1d1f;color:#fff;text-decoration:none;font-weight:600;font-size:15px}}
-.links a.pc{{background:#f5f5f7;color:#1d1d1f}}
-@media(max-width:600px){{.links a.pc{{display:none}}}}
-.foot{{margin-top:32px;font-size:14px;color:#86868b}}
-</style></head><body><main>
-<div class="k">클로드 주간 활용법</div><h1>매주 목요일, 클로드 쓰는 법</h1>
-<p class="intro">그 주에 나온 클로드 활용 정보를 주제별로 묶었어요. 폰은 한 페이지로 길게, 컴퓨터는 화살표로 넘겨 보는 장표예요.</p>
-{rows}
-<div class="foot">주소를 저장해 두면 매주 이 목록에 새 주가 올라와요.</div>
-</main></body></html>'''
+    icons()
+    open('manifest.webmanifest','w',encoding='utf-8').write(json.dumps({
+        "name":"클로드 주간 활용법","short_name":"클로드 주간","start_url":"./","scope":"./","display":"standalone",
+        "background_color":"#ffffff","theme_color":"#ffffff","lang":"ko",
+        "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},
+                 {"src":"icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]},ensure_ascii=False,indent=1))
+    open('sw.js','w',encoding='utf-8').write(SW_TPL.replace('__VER__',weeks[0]['date'] if weeks else '0'))
+    def li(w): return ''.join('<li>%s</li>'%t for t in w['topics'])
+    hero=''
+    if weeks:
+        L=weeks[0]
+        hero=('<a class="hero" href="weeks/%s/phone.html" data-date="%s">\n <div class="d"><span>이번 주  |  %s</span><em class="new">NEW</em></div>\n <h2>%s</h2>\n <ol>%s</ol>\n <div class="go">읽기 <i></i></div>\n</a>\n<a class="pcl" href="weeks/%s/pc.html">컴퓨터로 보기(장표)</a>'
+              %(L['date'],L['date'],L['week'],L['title'],li(L),L['date']))
+    rows=''.join('<a class="wk" href="weeks/%s/phone.html" data-date="%s">\n <div class="d"><span>%s  |  %s</span><i class="dot" aria-label="안 읽음"></i></div>\n <h2>%s</h2>\n</a>\n'
+                 %(w['date'],w['date'],w['date'].replace('-','.'),w['week'],w['title']) for w in weeks[1:])
+    html=HOME_TPL.replace('__CNT__',str(len(weeks))).replace('__HERO__',hero).replace('__ROWS__',rows or '<div class="empty">다음 주부터 여기에 쌓입니다.</div>')
     open('index.html','w',encoding='utf-8').write(html)
     if weeks:
         d=weeks[0]['date']; os.makedirs('latest',exist_ok=True)
-        open('latest/index.html','w',encoding='utf-8').write(f'<!doctype html><meta charset="utf-8"><script>location.replace((matchMedia("(max-width:600px)").matches?"../weeks/{d}/phone.html":"../weeks/{d}/pc.html"))</script><a href="../weeks/{d}/phone.html">폰</a> <a href="../weeks/{d}/pc.html">컴퓨터</a>')
+        open('latest/index.html','w',encoding='utf-8').write('<!doctype html><meta charset="utf-8"><script>location.replace((matchMedia("(max-width:600px)").matches?"../weeks/%s/phone.html":"../weeks/%s/pc.html"))</script><a href="../weeks/%s/phone.html">폰</a> <a href="../weeks/%s/pc.html">컴퓨터</a>'%(d,d,d,d))
     open('.nojekyll','w').close()
+
 def push(msg):
     subprocess.run(['git','add','-A'],check=True)
     if subprocess.run(['git','diff','--cached','--quiet']).returncode==0: print('바뀐 것 없음'); return
