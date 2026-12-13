@@ -14,7 +14,8 @@ def clean_title(t):
     """제목에서 <br> 과 '이번 주는 ' 접두, 바깥 따옴표를 뺀다(사용자: '이번 주는' 붙이지 말 것)"""
     t=re.sub(r'<br\s*/?>',' ',t).strip(); t=re.sub(r'^이번 주는\s*','',t); t=re.sub(r"^['‘’\"](.*)['‘’\"]$",r'\1',t); return t
 def icons():
-    """앱 아이콘: 검은 둥근 네모에 흰 '주간'. Pretendard Bold 가 없으면 기본 글꼴"""
+    """앱 아이콘. 디자인한 아이콘(달력 한 장에 '목', 2026-12-13)이 저장소에 있으면 건드리지 않는다. 없을 때만 임시 아이콘을 만든다"""
+    if all(os.path.exists(n) for n in ('icon-512.png','icon-192.png','apple-touch-icon.png','icon-maskable-512.png')): return
     from PIL import Image, ImageDraw, ImageFont
     import glob
     fp=(glob.glob(os.path.expanduser('~')+'/**/pretendard/dist/public/static/alternative/Pretendard-Bold.ttf',recursive=True) or [None])[0]
@@ -39,9 +40,9 @@ self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.me
 """
 
 HOME_TPL=r"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light only"><meta name="theme-color" content="#ffffff">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="클로드 주간">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="목요일의 클로드">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
-<title>클로드 주간 활용법</title>
+<title>목요일의 클로드</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{color-scheme:light only}*{box-sizing:border-box;margin:0;padding:0}
@@ -69,7 +70,7 @@ h3{font-size:14px;color:#6e6e73;font-weight:600;margin-top:34px;padding-bottom:1
 .foot{margin-top:30px;font-size:14px;color:#86868b;line-height:1.5}
 .foot b{color:#1d1d1f;font-weight:600}
 </style></head><body><main>
-<div class="top"><div><div class="k">매주 목요일 업데이트</div><h1>클로드 주간 활용법</h1></div><div class="cnt">__CNT__호</div></div>
+<div class="top"><div><div class="k">매주 목요일, 바로 써먹는 클로드 활용법</div><h1>목요일의 클로드</h1></div><div class="cnt">__CNT__호</div></div>
 __HERO__
 <div class="shelf">__ROWS__</div>
 <div class="foot" id="foot">읽은 호는 '읽음'으로 표시됩니다(이 기기에만 저장). <b>홈 화면에 추가</b>하면 앱처럼 쓸 수 있습니다.</div>
@@ -89,7 +90,7 @@ def build(weeks):
     json.dump(weeks,open(WJ,'w',encoding='utf-8'),ensure_ascii=False,indent=1)
     icons()
     open('manifest.webmanifest','w',encoding='utf-8').write(json.dumps({
-        "name":"클로드 주간 활용법","short_name":"클로드 주간","start_url":"./","scope":"./","display":"standalone",
+        "name":"목요일의 클로드 · 한 주의 클로드 활용법","short_name":"목요일의 클로드","start_url":"./","scope":"./","display":"standalone",
         "background_color":"#ffffff","theme_color":"#ffffff","lang":"ko",
         "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},
                  {"src":"icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]},ensure_ascii=False,indent=1))
@@ -106,7 +107,7 @@ def build(weeks):
     if weeks:
         d=weeks[0]['date']; os.makedirs('latest',exist_ok=True)
         # viewport 가 없으면 폰이 화면 폭을 980px 로 알려 줘서 컴퓨터용으로 가 버린다. 폭 600 이하이거나 폰(가로로 눕힌 폰 포함)이면 폰용으로
-        open('latest/index.html','w',encoding='utf-8').write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>클로드 주간 활용법</title>'
+        open('latest/index.html','w',encoding='utf-8').write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>목요일의 클로드</title>'
             '<script>(function(){var m=matchMedia("(max-width:600px)").matches||Math.min(screen.width,screen.height)<=600||/iPhone|iPod|Android.+Mobile/.test(navigator.userAgent);location.replace("../weeks/%s/"+(m?"phone.html":"pc.html"))})()</script></head>'
             '<body style="font:17px/1.6 -apple-system,sans-serif;padding:24px"><a href="../weeks/%s/phone.html">폰으로 보기</a><br><a href="../weeks/%s/pc.html">컴퓨터로 보기</a></body></html>'%(d,d,d))
     open('.nojekyll','w').close()

@@ -1,6 +1,6 @@
 {
- "name": "클로드 주간 활용법",
- "short_name": "클로드 주간",
+ "name": "목요일의 클로드 · 한 주의 클로드 활용법",
+ "short_name": "목요일의 클로드",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
