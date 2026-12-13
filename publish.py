@@ -14,7 +14,7 @@ def clean_title(t):
     """제목에서 <br> 과 '이번 주는 ' 접두, 바깥 따옴표를 뺀다(사용자: '이번 주는' 붙이지 말 것)"""
     t=re.sub(r'<br\s*/?>',' ',t).strip(); t=re.sub(r'^이번 주는\s*','',t); t=re.sub(r"^['‘’\"](.*)['‘’\"]$",r'\1',t); return t
 def icons():
-    """앱 아이콘. 디자인한 아이콘(달력 한 장에 '목', 2026-12-13)이 저장소에 있으면 건드리지 않는다. 없을 때만 임시 아이콘을 만든다"""
+    """앱 아이콘. 디자인한 아이콘(짙은 초록 바탕 선 달력, 목요일 칸 노랑, 2026-12-13)이 저장소에 있으면 건드리지 않는다. 없을 때만 임시 아이콘을 만든다"""
     if all(os.path.exists(n) for n in ('icon-512.png','icon-192.png','apple-touch-icon.png','icon-maskable-512.png')): return
     from PIL import Image, ImageDraw, ImageFont
     import glob
