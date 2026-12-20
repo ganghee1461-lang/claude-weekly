@@ -124,10 +124,27 @@ datetime.date.fromisoformat(date)
 sys.path.insert(0,os.path.dirname(os.path.abspath(cpath))); spec=importlib.util.spec_from_file_location('C',cpath); C=importlib.util.module_from_spec(spec); spec.loader.exec_module(C)
 d=f'weeks/{date}'; os.makedirs(d,exist_ok=True); shutil.copy(pc,f'{d}/pc.html'); shutil.copy(ph,f'{d}/phone.html')
 w=dict(date=date,week=C.META['week'],title=clean_title(C.META['title']),topics=[T['h2'] for T in C.TOPICS])
-# 12-20: 내용 파일에 FIT=[(판단, 기능, 한 줄), ...] 가 있으면 weeks.json 에 'fit' 으로 넣는다(Claudify 대시보드가 읽음). 없으면 안 넣음(지난 호 그대로)
+# 12-20: 내용 파일에 FIT 가 있으면 weeks.json 에 'fit' 으로 넣는다(Claudify 대시보드가 읽음). 없으면 안 넣음(지난 호 그대로)
+# 12-20 저녁: FIT 원소는 dict(id, 판단, 기능, 설명, 한줄, 프롬프트). id 는 Claudify '적용' 단추와 잇는 고유 번호. 옛 튜플 (판단, 기능, 한 줄)도 받음
 FIT_OK=('적용 가능','필요 없음','이미 씀','확인 필요')
+def _fit(i,x):
+    if isinstance(x,dict):
+        v=x.get('판단',''); o={'id':x.get('id') or f'c{i+1}','기능':x['기능'],'판단':(v if v in FIT_OK else '확인 필요'),
+           '한 줄':x.get('한줄') or x.get('한 줄') or '','설명':re.sub(r'<[^>]+>','',x.get('설명',''))}
+        if x.get('프롬프트'): o['프롬프트']=x['프롬프트']
+        return o
+    v,f,n=x
+    return {'id':f'c{i+1}','기능':f,'판단':(v if v in FIT_OK else '확인 필요'),'한 줄':n}
 if getattr(C,'FIT',None):
-    w['fit']=[{'기능':f,'판단':(v if v in FIT_OK else '확인 필요'),'한 줄':n} for v,f,n in C.FIT]
+    w['fit']=[_fit(i,x) for i,x in enumerate(C.FIT)]
+    ids=[x['id'] for x in w['fit']]; assert len(ids)==len(set(ids)), 'FIT id 가 겹침'
+    # 12-20 밤: Claudify [적용] 단추 약속(음성코딩/작업화면_20261220/주간_적용_약속.md). id 는 영문 숫자 _ - 1~24자, 한 번 낸 id 는 바꾸지 않음
+    for k in ids: assert re.fullmatch(r'[A-Za-z0-9_-]{1,24}',k), f'FIT id 형식: {k}'
+    w['changes']=[{'id':x['id'],'title':f"{x['기능']}: {x['한 줄']}" if x['한 줄'] else x['기능'],'state':x['판단']} for x in w['fit']]
+    # 폰 화면의 data-apply 는 changes 에 있고 '이미 씀'이 아닌 id 여야 함
+    okid={c['id'] for c in w['changes'] if c['state']!='이미 씀'}
+    bad=[k for k in re.findall(r'data-apply="([^"]*)"',open(ph,encoding='utf-8').read()) if k not in okid]
+    assert not bad, f'phone.html data-apply 가 changes 와 안 맞음: {bad}'
 weeks=[x for x in load() if x['date']!=date]+[w]; build(weeks)
 push(f'{date} {w["week"]} 올림')
 print('주소: https://ganghee1461-lang.github.io/claude-weekly/weeks/'+date+'/')
