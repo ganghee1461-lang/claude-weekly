@@ -124,6 +124,10 @@ datetime.date.fromisoformat(date)
 sys.path.insert(0,os.path.dirname(os.path.abspath(cpath))); spec=importlib.util.spec_from_file_location('C',cpath); C=importlib.util.module_from_spec(spec); spec.loader.exec_module(C)
 d=f'weeks/{date}'; os.makedirs(d,exist_ok=True); shutil.copy(pc,f'{d}/pc.html'); shutil.copy(ph,f'{d}/phone.html')
 w=dict(date=date,week=C.META['week'],title=clean_title(C.META['title']),topics=[T['h2'] for T in C.TOPICS])
+# 12-20: 내용 파일에 FIT=[(판단, 기능, 한 줄), ...] 가 있으면 weeks.json 에 'fit' 으로 넣는다(Claudify 대시보드가 읽음). 없으면 안 넣음(지난 호 그대로)
+FIT_OK=('적용 가능','필요 없음','이미 씀','확인 필요')
+if getattr(C,'FIT',None):
+    w['fit']=[{'기능':f,'판단':(v if v in FIT_OK else '확인 필요'),'한 줄':n} for v,f,n in C.FIT]
 weeks=[x for x in load() if x['date']!=date]+[w]; build(weeks)
 push(f'{date} {w["week"]} 올림')
 print('주소: https://ganghee1461-lang.github.io/claude-weekly/weeks/'+date+'/')
