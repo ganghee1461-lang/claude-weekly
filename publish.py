@@ -112,17 +112,55 @@ def build(weeks):
             '<body style="font:17px/1.6 -apple-system,sans-serif;padding:24px"><a href="../weeks/%s/phone.html">폰으로 보기</a><br><a href="../weeks/%s/pc.html">컴퓨터로 보기</a></body></html>'%(d,d,d))
     open('.nojekyll','w').close()
 
+def stop(msg): print('올리기 실패:',msg); sys.exit(1)
+def git(*a):
+    """git 을 돌려 (종료 코드, 출력)을 돌려준다. 비밀번호를 묻느라 멈추지 않게 한다"""
+    r=subprocess.run(['git',*a],capture_output=True,text=True,env={**os.environ,'GIT_TERMINAL_PROMPT':'0'}); return r.returncode,(r.stdout+r.stderr).strip()
+def must(*a):
+    rc,t=git(*a)
+    if rc: stop(f'git {a[0]}: {t[-300:]}')
+    return t
+def names(text,where):
+    """공개하면 안 되는 이름이 있으면 멈춘다. 이름 목록은 공개 저장소 밖의 이름검사.py 에 있다"""
+    p=os.path.join(os.path.dirname(HERE),'주간활용법_개편_1212','이름검사.py')
+    if not os.path.exists(p): stop('이름검사.py 가 없어 이름 검사를 못 함')
+    sp=importlib.util.spec_from_file_location('namecheck',p); m=importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+    hit=m.find(text)
+    if hit: stop(f'이름이 들어 있음({where}, {len(hit)}곳): '+' / '.join(hit[:5]))
+def commit(msg):
+    """바뀐 것을 이름 검사한 뒤 커밋한다"""
+    must('add','-A')
+    if git('diff','--cached','--quiet')[0]==0: return False
+    for f in must('-c','core.quotepath=off','ls-files').splitlines():
+        if f.endswith(('.html','.json','.js','.md','.py','.webmanifest')) and os.path.exists(f): names(open(f,encoding='utf-8').read(),f)
+    must('commit','-q','-m',msg); return True
+def sync():
+    """원격에만 있는 커밋을 먼저 받아 맥 것을 그 뒤에 잇는다. 같은 줄을 고쳐 겹치면 원래대로 돌리고 실패로 끝낸다"""
+    if must('rev-parse','--abbrev-ref','HEAD')!='main': stop('main 브랜치가 아님(합치다 만 상태일 수 있음)')
+    must('fetch','-q','origin','main')
+    if must('rev-list','--count','HEAD..origin/main')=='0': return
+    commit('원격과 합치기 전 맥에 있던 변경')
+    rc,t=git('rebase','-q','origin/main')
+    if rc: git('rebase','--abort'); stop('원격과 맥이 같은 곳을 고쳐 자동으로 못 합침. 맥 커밋은 그대로 있음: '+t[-200:])
+    print('원격의 새 커밋을 받아 합침')
 def push(msg):
+    """커밋하고 올린 뒤, 원격의 커밋이 맥과 같은지까지 본다. 다르면 종료 코드 1"""
     if NOPUSH: print('--no-push: 파일만 만들고 git 은 건드리지 않음'); return
-    subprocess.run(['git','add','-A'],check=True)
-    if subprocess.run(['git','diff','--cached','--quiet']).returncode==0: print('바뀐 것 없음'); return
-    subprocess.run(['git','commit','-q','-m',msg],check=True); subprocess.run(['git','push','-q'],check=True); print('푸시함:',msg)
+    if not commit(msg): print('새로 바뀐 것 없음')
+    sync()
+    rc,t=git('push','-q','origin','HEAD:main')
+    if rc: sync(); must('push','-q','origin','HEAD:main')   # 그 사이 원격이 또 바뀐 경우 한 번만 더
+    here=must('rev-parse','HEAD'); there=(must('ls-remote','origin','refs/heads/main').split() or [''])[0]
+    if here!=there: stop(f'원격 커밋({there[:7]})이 맥({here[:7]})과 다름')
+    print('원격 확인:',here[:7],msg)
 if sys.argv[1:2]==['--rebuild']:
+    if not NOPUSH: sync()
     build(load()); push('연혁 다시 만듦'); sys.exit()
 cpath,pc,ph,date=ARGS
 datetime.date.fromisoformat(date)
 sys.path.insert(0,os.path.dirname(os.path.abspath(cpath))); spec=importlib.util.spec_from_file_location('C',cpath); C=importlib.util.module_from_spec(spec); spec.loader.exec_module(C)
-d=f'weeks/{date}'; os.makedirs(d,exist_ok=True); shutil.copy(pc,f'{d}/pc.html'); shutil.copy(ph,f'{d}/phone.html')
+# 이름 검사와 원격 받기는 사이트 폴더에 파일을 넣기 전에 한다
+for f in (pc,ph): names(open(f,encoding='utf-8').read(),os.path.basename(f))
 w=dict(date=date,week=C.META['week'],title=clean_title(C.META['title']),topics=[T['h2'] for T in C.TOPICS])
 # 12-20: 내용 파일에 FIT 가 있으면 weeks.json 에 'fit' 으로 넣는다(Claudify 대시보드가 읽음). 없으면 안 넣음(지난 호 그대로)
 # 12-20 저녁: FIT 원소는 dict(id, 판단, 기능, 설명, 한줄, 프롬프트). id 는 Claudify '적용' 단추와 잇는 고유 번호. 옛 튜플 (판단, 기능, 한 줄)도 받음
@@ -145,6 +183,9 @@ if getattr(C,'FIT',None):
     okid={c['id'] for c in w['changes'] if c['state']!='이미 씀'}
     bad=[k for k in re.findall(r'data-apply="([^"]*)"',open(ph,encoding='utf-8').read()) if k not in okid]
     assert not bad, f'phone.html data-apply 가 changes 와 안 맞음: {bad}'
+names(json.dumps(w,ensure_ascii=False),'weeks.json 에 넣을 글')
+if not NOPUSH: sync()
+d=f'weeks/{date}'; os.makedirs(d,exist_ok=True); shutil.copy(pc,f'{d}/pc.html'); shutil.copy(ph,f'{d}/phone.html')
 weeks=[x for x in load() if x['date']!=date]+[w]; build(weeks)
 push(f'{date} {w["week"]} 올림')
 print('주소: https://ganghee1461-lang.github.io/claude-weekly/weeks/'+date+'/')
